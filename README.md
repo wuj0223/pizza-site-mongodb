@@ -5,7 +5,29 @@
 
 ## 資料夾
 - `server.js` 伺服器（提供網站與訂位 API）
-- `public/` 網站檔案（首頁、菜單、3D 工坊、訂位頁、圖片）
+- `public/` 網站檔案，結構如下：
+
+```
+public/
+├─ index.html      首頁
+├─ menu.html       菜單頁
+├─ builder.html    3D 披薩工坊頁（只有版面，程式在 js/builder.js）
+├─ reserve.html    線上訂位頁（程式在 js/reserve.js）
+├─ config.js       訂位 API 位置
+├─ css/
+│  ├─ base.css     共用：色彩變數、導覽列、按鈕、頁尾、選項鈕
+│  ├─ home.css     首頁：主視覺、招牌區、Bootstrap 輪播
+│  ├─ menu.css     菜單頁
+│  ├─ builder.css  3D 工坊：烤爐背景、舞台、配料選單
+│  └─ reserve.css  訂位頁
+├─ js/
+│  ├─ builder.js   3D 披薩（Three.js）：餅皮、配料模型與動畫、價格試算
+│  └─ reserve.js   訂位表單、月曆、送出與取消
+└─ img/            圖片
+```
+
+改配料或價格：改 `js/builder.js` 最上面的 `CRUSTS`、`MEATS`、`VEG`。
+改顏色：改 `css/base.css` 最上面的色彩變數。
 - `package.json`　`.env.example`
 
 ## 一、準備 MongoDB（免費的 Atlas）

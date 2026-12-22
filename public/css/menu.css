@@ -1,0 +1,7 @@
+/* ==========================================================
+   菜單頁專屬樣式：完整菜單圖片
+   ========================================================== */
+.menu-full{max-width:900px;margin:0 auto;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.menu-full img{width:100%;height:auto}
+.menu-note{text-align:center;color:var(--dim);font-size:14px;margin:16px 0 0}
+.menu-note a{color:var(--ember)}

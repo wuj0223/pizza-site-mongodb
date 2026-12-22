@@ -1,0 +1,52 @@
+/* ==========================================================
+   3D 披薩工坊專屬樣式：烤爐背景、3D 舞台、右側選單、價格列
+   （選項鈕 .chip 與 .grid 在 base.css）
+   ========================================================== */
+
+/* ---------- 烤爐背景與標題 ---------- */
+.builder{background:linear-gradient(0deg,#6e2412 0%,#431309 28%,#1b0806 62%,var(--coal) 100%);position:relative;overflow:hidden}
+.builder::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 40% at 50% 100%,rgba(255,110,40,.35),transparent 70%);animation:flicker 4s ease-in-out infinite}
+@keyframes flicker{0%,100%{opacity:.85}30%{opacity:1}55%{opacity:.7}80%{opacity:.95}}
+.builder .wrap{position:relative;z-index:1}
+.builder .head{max-width:640px;margin-bottom:28px}
+.builder .head p{color:var(--dim)}
+
+/* ---------- 左：3D 舞台 ---------- */
+.bgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:stretch}
+.stage-wrap{position:relative;min-height:560px;display:flex;flex-direction:column;min-width:0}
+#stage{position:relative;flex:1;min-height:0;cursor:grab;touch-action:pan-y}
+#stage:active{cursor:grabbing}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hint{position:absolute;left:0;right:0;bottom:10%;text-align:center;margin:0;font-family:var(--font-display);font-size:20px;transition:opacity .4s;pointer-events:none;padding:0 16px;text-shadow:0 2px 12px #000}
+#hint.gone{opacity:0}
+#nogl{display:none;position:absolute;inset:0;place-items:center;text-align:center;color:var(--dim);padding:24px}
+
+/* ---------- 右：配料選單 ---------- */
+.panel{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px);padding:20px 18px 0;overflow:hidden}
+.panel h4{font-family:var(--font-display);font-size:13px;letter-spacing:.2em;color:var(--ember);margin:18px 0 8px;font-weight:700}
+.panel h4:first-child{margin-top:0}
+.panel h4 small{letter-spacing:.05em;color:var(--dim);font-family:var(--font-body);font-weight:400;margin-left:8px}
+.crusts{grid-template-columns:1fr 1fr}
+.sw{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
+
+/* ---------- 價格列 ---------- */
+.sum{margin:18px -18px 0;padding:14px 18px;background:linear-gradient(0deg,#120604 70%,rgba(18,6,4,.9));border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;bottom:0}
+.sum .txt{flex:1;min-width:140px}
+.sum .txt div{font-size:13px;color:var(--dim);line-height:1.4}
+.sum .price{font-family:var(--font-display);font-weight:900;font-size:26px;font-variant-numeric:tabular-nums}
+.clear{font:inherit;font-size:14px;color:var(--cream);background:none;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+.clear:hover{border-color:var(--ember)}
+
+/* ---------- 平板與手機版 ---------- */
+@media (max-width:900px){
+  .bgrid{grid-template-columns:minmax(0,1fr)}
+  .stage-wrap{min-height:0;height:min(72svh,520px)}
+  .panel{overflow:visible}
+}
+@media (max-width:720px){
+  #hint{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){
+  .builder::after{animation:none}
+  #hint{transition:none}
+}
