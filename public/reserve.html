@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>線上訂位</title><meta name="description" content="披薩工坊線上訂位系統：選擇日期與午間或晚間時段（週一公休）、用餐人數、座位區（吧檯窯爐區、靠窗、方桌、長桌）、兒童座椅與慶生等需求，留下姓名與手機號碼即可訂位，並顯示訂位代號。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap"><link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/reserve.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap"><link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="reserve.css">
 </head><body>
 <header class="nav"><div class="wrap"><a class="brand" href="index.html">披薩工坊</a><nav class="links" aria-label="主選單"><a href="index.html#signature">招牌</a><a href="menu.html">菜單</a><a href="index.html#gather">聚餐</a><a href="index.html#visit">門市資訊</a><a href="builder.html">3D 披薩工坊</a></nav><a class="btn" href="reserve.html">線上訂餐</a></div></header>
 <main>
@@ -11,6 +11,8 @@
 </div></section>
 <section style="padding-top:0"><div class="wrap">
   <p class="warn" id="dbwarn" hidden>線上訂位目前無法使用。請來電 (02) 2345-6789。</p>
+  <p class="notice" id="wake" role="status" hidden></p>
+  <p class="notice" id="noteFrom" hidden>已把你在 3D 工坊設計的披薩帶入備註欄（<a href="#notes">第 2 步</a>），可以自行修改。</p>
 
   <div id="book">
   <form id="form" class="rgrid" novalidate>
@@ -63,10 +65,23 @@
     <p class="eyebrow">訂位成功</p><h2>我們為您保留了位子</h2>
     <div class="code" id="doneCode" aria-label="訂位代號"></div>
     <dl id="doneList"></dl>
-    <p class="hint">請記下訂位代號。如需更改或取消，請來電 (02) 2345-6789。</p>
-    <div class="actions" style="margin-top:20px"><button class="btn" type="button" id="again">再訂一筆</button><a class="btn ghost" href="index.html">回首頁</a><a class="btn ghost" href="builder.html">試試 3D 披薩工坊</a></div>
+    <p class="hint">請記下訂位代號。要取消可用本頁下方的「查詢／取消訂位」；要更改請來電 (02) 2345-6789。</p>
+    <p class="print-only">披薩工坊 Pizzeria｜(02) 2345-6789｜週二至週日 11:30–14:30、17:30–21:30（週一公休）｜請於訂位時間準時到店，如需更改請提前來電。</p>
+    <div class="actions" style="margin-top:20px"><button class="btn" type="button" id="copyCode">複製訂位代號</button><button class="btn ghost" type="button" id="printBtn">列印／存成 PDF</button><span id="copyMsg" class="sr" role="status"></span></div>
+    <div class="actions" style="margin-top:12px"><button class="btn ghost" type="button" id="again">再訂一筆</button><a class="btn ghost" href="index.html">回首頁</a><a class="btn ghost" href="builder.html">試試 3D 披薩工坊</a></div>
   </div>
   <div id="mine" class="rcard" hidden style="margin-top:20px"><h2 style="font-size:20px;margin-bottom:12px">我的訂位</h2><div id="mineList"></div></div>
+  <div id="lookup" class="rcard" style="margin-top:20px">
+    <h2 style="font-size:20px;margin-bottom:6px">查詢／取消訂位</h2>
+    <p class="hint" style="margin:0 0 4px">換了手機或電腦也能查。輸入訂位代號與訂位時留的手機號碼。</p>
+    <form id="lookupForm" class="two" novalidate>
+      <div><label class="fl" for="lkCode">訂位代號</label><input id="lkCode" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 K7M2QX"></div>
+      <div><label class="fl" for="lkPhone">手機號碼</label><input id="lkPhone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="0912-345-678"></div>
+      <div class="lkrow"><button class="btn" id="lkBtn" type="submit">查詢訂位</button></div>
+    </form>
+    <p class="err" id="lkMsg" role="status" hidden></p>
+    <div id="lkResult" hidden></div>
+  </div>
   </div>
 
 </div></section>
@@ -82,6 +97,6 @@
   </div>
   <p class="copy">披薩工坊 Pizzeria ｜ 現點現擀、現烤出爐</p>
 </div></footer>
-<script src="config.js"></script>
-<script src="js/reserve.js"></script>
+<script defer src="config.js"></script>
+<script defer src="reserve.js"></script>
 </body></html>

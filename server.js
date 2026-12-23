@@ -101,7 +101,8 @@ async function main() {
 
   async function api(req, res, pathname) {
     if (req.method !== 'POST' && !(req.method === 'GET' && pathname === '/api/health')) return send(res, 405, { ok: false, error: 'method_not_allowed' });
-    if (pathname === '/api/health') return send(res, 200, { ok: true });
+    // 健康檢查：只回傳狀態，不查資料庫（供前端喚醒 Render 免費方案用）
+    if (pathname === '/api/health') return send(res, 200, { ok: true, status: 'awake' }, { 'Cache-Control': 'no-store' });
     if (limited(req.socket.remoteAddress || '')) return send(res, 429, { ok: false, error: 'too_many_requests' });
     let body;
     try { body = await readJson(req); } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
@@ -114,8 +115,15 @@ async function main() {
       }
       return send(res, 200, { ok: true });
     }
+    if (pathname === '/api/reservations/lookup') {
+      // 用「訂位代號 + 手機號碼」查詢自己的訂位；兩者都要相符才回傳，且不回傳手機號碼與資料庫內部欄位
+      const code = str(body && body.code, 6).toUpperCase(), phone = str(body && body.phone, 20).replace(/[\s-]/g, '');
+      if (!/^[A-Z2-9]{6}$/.test(code) || !/^09\d{8}$/.test(phone)) return send(res, 400, { ok: false, error: 'bad_request' });
+      const r = await col.findOne({ code, phone }, { projection: { _id: 0, phone: 0, createdAt: 0, cancelledAt: 0 } });
+      return r ? send(res, 200, { ok: true, reservation: r }) : send(res, 404, { ok: false, error: 'not_found' });
+    }
     if (pathname === '/api/reservations/cancel') {
-      const code = str(body && body.code, 6), phone = str(body && body.phone, 20).replace(/[\s-]/g, '');
+      const code = str(body && body.code, 6).toUpperCase(), phone = str(body && body.phone, 20).replace(/[\s-]/g, '');
       if (!code || !phone) return send(res, 400, { ok: false, error: 'bad_request' });
       const r = await col.updateOne({ code, phone }, { $set: { status: 'cancelled', cancelledAt: new Date() } });
       return send(res, r.matchedCount ? 200 : 404, r.matchedCount ? { ok: true } : { ok: false, error: 'not_found' });
