@@ -11,92 +11,11 @@
    4. 使用者開啟「減少動態」時，整個開場不啟用（gsap.matchMedia）。
    5. GSAP 沒載入成功時，直接放棄開場，網站照常使用。
 
-   另外：#signature 的「窯溫切換器」（300°C / 400°C / 485°C）也在這支檔案，見 initTemp()。
    ========================================================== */
 (function () {
   'use strict';
   var root = document.documentElement;
 
-/* ---------- #signature：窯溫互動切換器（300°C → 400°C → 485°C） ----------
-     切換時用 GSAP 補間 look 物件，再把數值寫成 #pizzaCarousel 上的 CSS 變數：
-     --t-contrast / --t-saturate / --t-brightness（照片濾鏡）、--glow（暖橘光暈 0~1）。
-     樣式在 home-motion.css。沒有 GSAP 或使用者開啟「減少動態」時，數值直接切換、不做補間。 */
-  function initTemp() {
-    var box = document.getElementById('oven-temp');
-    var car = document.getElementById('pizzaCarousel');
-    var range = document.getElementById('temp-range');
-    if (!box || !car || !range) return;
-
-    var btns = [].slice.call(box.querySelectorAll('.temp-btns .chip'));
-    var valueEl = document.getElementById('temp-value');
-    var timeEl = document.getElementById('temp-time');
-    var fillEl = document.getElementById('temp-fill');
-    var descEl = document.getElementById('temp-desc');
-    var mql = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-
-    // 三段火候：溫度、出爐秒數、照片濾鏡與光暈強度、火力條長度、說明文案
-    var LEVELS = [
-      { t: 300, sec: 180, label: '300°C 溫火', contrast: 0.88, saturate: 0.70, brightness: 0.86, glow: 0.08, heat: 34,
-        desc: '約 180 秒出爐。火力溫和，餅皮偏乾偏脆，底部上色慢，幾乎沒有焦斑，起司均勻融化但不起泡。' },
-      { t: 400, sec: 90,  label: '400°C 柴燒', contrast: 1.05, saturate: 1.10, brightness: 1.02, glow: 0.35, heat: 67,
-        desc: '約 90 秒出爐。柴燒的招牌火候，餅皮外酥內蓬鬆，邊緣浮現焦香豹斑，起司剛好融化。' },
-      { t: 485, sec: 60,  label: '485°C 猛火', contrast: 1.22, saturate: 1.35, brightness: 1.10, glow: 0.80, heat: 100,
-        desc: '約 60 秒出爐。逼近拿坡里傳統窯的高溫，餅皮瞬間蓬起，豹斑更深更密，邊緣焦香明顯，中心仍保持柔軟。' }
-    ];
-    var KEYS = ['t', 'sec', 'contrast', 'saturate', 'brightness', 'glow', 'heat'];
-
-    var look = {};      // 畫面上目前顯示的數值（補間時逐格改變）
-    var current = -1;
-
-    function paint() {
-      car.style.setProperty('--t-contrast', look.contrast.toFixed(3));
-      car.style.setProperty('--t-saturate', look.saturate.toFixed(3));
-      car.style.setProperty('--t-brightness', look.brightness.toFixed(3));
-      car.style.setProperty('--glow', look.glow.toFixed(3));
-      fillEl.style.width = look.heat.toFixed(1) + '%';
-      valueEl.textContent = Math.round(look.t) + '°C';
-      timeEl.textContent = '約 ' + Math.round(look.sec) + ' 秒';
-    }
-
-    function set(i, animate) {
-      i = Math.max(0, Math.min(LEVELS.length - 1, i | 0));
-      if (i === current) return;
-      var first = current < 0;
-      current = i;
-      var L = LEVELS[i];
-
-      // 控制項狀態（立即更新，不等補間）
-      range.value = String(i);
-      range.setAttribute('aria-valuetext', L.label);
-      box.setAttribute('data-level', String(i));
-      btns.forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-level') === i)); });
-      descEl.textContent = L.desc;
-
-      var g = window.gsap;
-      if (g) { g.killTweensOf(look); g.killTweensOf(descEl); }
-
-      var move = animate && !first && g && !(mql && mql.matches);
-      if (!move) {
-        KEYS.forEach(function (k) { look[k] = L[k]; });
-        paint();
-        return;
-      }
-      var to = { duration: 0.9, ease: 'power2.out', onUpdate: paint, onComplete: paint };
-      KEYS.forEach(function (k) { to[k] = L[k]; });
-      g.to(look, to);
-      g.fromTo(descEl, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out', clearProps: 'opacity,transform' });
-    }
-
-    range.addEventListener('input', function () { set(+range.value, true); });
-    btns.forEach(function (b) {
-      b.addEventListener('click', function () { set(+b.getAttribute('data-level'), true); });
-    });
-
-    box.hidden = false;   // 有 JavaScript 才顯示（沒有的話整張卡片保持隱藏）
-    set(1, false);        // 預設 400°C 柴燒
-  }
-
-  function initDoors() {
   var doors = document.getElementById('oven-doors');
   var spacer = document.getElementById('oven-scroll-spacer');
 
@@ -176,8 +95,4 @@
   );
 
   window.__ovenReady = true; // 通知 index.html 的小腳本：GSAP 已就緒，不要啟動逾時保險
-  }
-
-  initTemp();   // 窯溫切換器：不依賴 GSAP 與開場，沒有 GSAP 時直接切換
-  initDoors();  // 開場雙門
 })();

@@ -26,7 +26,7 @@ setTimeout(function(){if(!window.__ovenReady)r.classList.remove('oven-on')},6000
 </div>
 <!-- 滾動觸發區塊：高度 100vh，ScrollTrigger 用它的捲動進度控制開門 -->
 <div id="oven-scroll-spacer" aria-hidden="true"></div>
-<header class="nav"><div class="wrap"><a class="brand" href="#top">披薩工坊</a><nav class="links" aria-label="主選單"><a href="#signature">招牌</a><a href="menu.html">菜單</a><a href="#gather">聚餐</a><a href="#visit">門市資訊</a><a href="builder.html">3D 披薩工坊</a></nav><a class="btn" href="reserve.html">線上訂餐</a></div></header>
+<header class="nav"><div class="wrap"><a class="brand" href="#top">披薩工坊</a><nav class="links" aria-label="主選單"><a href="#signature">招牌</a><a href="menu.html">菜單</a><a href="#gather">聚餐</a><a href="#visit">門市資訊</a><a href="takeout.html">外帶取餐</a><a href="builder.html">3D 披薩工坊</a></nav><a class="btn" href="reserve.html">線上訂餐</a></div></header>
 
 <main id="top">
 <section class="hero">
@@ -41,37 +41,12 @@ setTimeout(function(){if(!window.__ovenReady)r.classList.remove('oven-on')},6000
 </section>
 
 <section id="signature"><div class="wrap split">
-  <div class="sig-media">
   <div id="pizzaCarousel" class="carousel slide photo" data-bs-ride="carousel" data-bs-interval="5000" aria-roledescription="carousel" aria-label="招牌披薩圖片輪播">
 <div class="carousel-indicators"><button type="button" data-bs-target="#pizzaCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="第 1 張：經典瑪格麗特"></button><button type="button" data-bs-target="#pizzaCarousel" data-bs-slide-to="1" aria-label="第 2 張：夏威夷鮮果"></button><button type="button" data-bs-target="#pizzaCarousel" data-bs-slide-to="2" aria-label="第 3 張：漁夫海鮮總匯"></button><button type="button" data-bs-target="#pizzaCarousel" data-bs-slide-to="3" aria-label="第 4 張：總匯超級豪華"></button></div>
 <div class="carousel-inner"><div class="carousel-item active"><img src="img/pizza-margherita.jpg" alt="經典瑪格麗特披薩，鋪著莫札瑞拉起司與新鮮羅勒葉，餅皮邊緣有柴燒豹斑" width="1152" height="864"><div class="carousel-caption"><b>經典瑪格麗特</b><span>NT$ 290</span></div></div><div class="carousel-item"><img src="img/pizza-hawaiian.jpg" alt="夏威夷披薩，鋪著厚切火腿、鮮甜鳳梨塊與紫洋蔥" width="1152" height="864" loading="lazy"><div class="carousel-caption"><b>夏威夷鮮果</b><span>NT$ 320</span></div></div><div class="carousel-item"><img src="img/pizza-seafood.jpg" alt="海鮮總匯披薩，鋪著蝦仁、淡菜、花枝圈與檸檬片" width="1152" height="864" loading="lazy"><div class="carousel-caption"><b>漁夫海鮮總匯</b><span>NT$ 380</span></div></div><div class="carousel-item"><img src="img/pizza-supreme.jpg" alt="總匯披薩，鋪著臘腸、火腿、蘑菇、青椒、紅椒與黑橄欖" width="1152" height="864" loading="lazy"><div class="carousel-caption"><b>總匯超級豪華</b><span>NT$ 390</span></div></div></div>
 <button class="carousel-control-prev" type="button" data-bs-target="#pizzaCarousel" data-bs-slide="prev" aria-label="上一張"><span class="carousel-control-prev-icon" aria-hidden="true"></span></button>
 <button class="carousel-control-next" type="button" data-bs-target="#pizzaCarousel" data-bs-slide="next" aria-label="下一張"><span class="carousel-control-next-icon" aria-hidden="true"></span></button>
 </div>
-  <!-- 窯溫互動切換器：300°C → 400°C → 485°C。預設隱藏，由 home-motion.js 啟用（沒有 JavaScript 時不會出現失效的控制項） -->
-  <div id="oven-temp" class="temp" hidden aria-labelledby="temp-title">
-    <div class="temp-head">
-      <div>
-        <p class="eyebrow" id="temp-title">窯溫火候</p>
-        <p class="temp-sub">拖曳滑桿或點按鈕，看看火候如何改變一片披薩</p>
-      </div>
-      <div class="temp-readout" aria-hidden="true"><span id="temp-value">400°C</span></div>
-    </div>
-    <div class="temp-stats">
-      <div class="temp-time"><span class="k">預估出爐</span><b id="temp-time">約 90 秒</b></div>
-      <div class="temp-meter" aria-hidden="true"><i id="temp-fill"></i></div>
-    </div>
-    <label class="sr" for="temp-range">窯溫</label>
-    <input id="temp-range" type="range" min="0" max="2" step="1" value="1" aria-valuetext="400°C 柴燒">
-    <div class="temp-ticks" aria-hidden="true"><span>300°C</span><span>400°C</span><span>485°C</span></div>
-    <div class="temp-btns" role="group" aria-label="窯溫快捷">
-      <button type="button" class="chip" data-level="0" aria-pressed="false" aria-label="300°C"><span class="t"><b>300°C</b><span class="p">溫火</span></span></button>
-      <button type="button" class="chip" data-level="1" aria-pressed="true" aria-label="400°C 柴燒"><span class="t"><b>400°C</b><span class="p">柴燒</span></span></button>
-      <button type="button" class="chip" data-level="2" aria-pressed="false" aria-label="485°C"><span class="t"><b>485°C</b><span class="p">猛火</span></span></button>
-    </div>
-    <p class="temp-desc" id="temp-desc" aria-live="polite">約 90 秒出爐。柴燒的招牌火候，餅皮外酥內蓬鬆，邊緣浮現焦香豹斑，起司剛好融化。</p>
-  </div>
-  </div>
   <div>
     <p class="eyebrow">Our Signature Craft</p>
     <h2>堅持純粹，只用最頂級的風土美味</h2>

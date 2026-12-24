@@ -168,7 +168,7 @@ function showDone(r){
 }
 $('again').onclick=function(){
   $('done').hidden=true;$('form').hidden=false;S.date=null;S.time=null;
-  $('notes').value='';$('noteFrom').hidden=true;renderAll();window.scrollTo({top:0});
+  $('notes').value='';renderAll();window.scrollTo({top:0});
 };
 /* ---------- wiring ---------- */
 $('pMinus').onclick=function(){S.party--;if(!S.uTouched)S.utensils=S.party;renderParty();renderNeeds();renderSum()};
@@ -222,15 +222,6 @@ startMine();
     .then(function(r){return r.json()})
     .then(function(j){if(!j||!j.ok)throw new Error('bad');fin=true;clearTimeout(show);clearTimeout(kill);w.hidden=true},
       function(){fin=true;clearTimeout(show);clearTimeout(kill);w.className='warn';w.textContent='目前連不上訂位伺服器，請稍後再試，或來電 (02) 2345-6789。';w.hidden=false});
-})();
-
-/* ---------- 從 3D 工坊帶來的披薩備註 ---------- */
-(function(){
-  var note='';
-  try{var raw=sessionStorage.getItem('pizza-order-note');if(raw){var o=JSON.parse(raw);if(o&&typeof o.note==='string')note=o.note;sessionStorage.removeItem('pizza-order-note')}}catch(e){}
-  if(!note){try{var q=new URLSearchParams(location.search).get('note');if(q){note=q;if(history.replaceState)history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}}
-  note=note.trim().slice(0,300);
-  if(note&&!$('notes').value){$('notes').value=note;$('noteFrom').hidden=false}
 })();
 
 /* ---------- 憑證卡：複製代號、列印 ---------- */

@@ -1,0 +1,102 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>外帶取餐</title><meta name="description" content="披薩工坊外帶取餐：選擇取餐日期與時間（週一公休），挑經典口味或帶入 3D 披薩工坊的客製配方，留下姓名與電話即可取得取餐碼。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap"><link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="takeout.css">
+</head><body>
+<header class="nav"><div class="wrap"><a class="brand" href="index.html">披薩工坊</a><nav class="links" aria-label="主選單"><a href="index.html#signature">招牌</a><a href="menu.html">菜單</a><a href="index.html#gather">聚餐</a><a href="index.html#visit">門市資訊</a><a href="takeout.html" aria-current="page">外帶取餐</a><a href="builder.html">3D 披薩工坊</a></nav><a class="btn" href="reserve.html">線上訂餐</a></div></header>
+<main>
+<section class="pagehead" style="padding-bottom:28px"><div class="wrap">
+  <p class="eyebrow">Takeout</p><h1>外帶取餐</h1>
+  <p>現點現擀、現烤出爐。選好取餐時間與披薩，到店報取餐碼即可。營業時間午間 11:30–14:30、晚間 17:30–21:30，週一公休。</p>
+</div></section>
+<section style="padding-top:0"><div class="wrap">
+  <p class="warn" id="dbwarn" hidden>外帶取餐目前無法使用。請來電 (02) 2345-6789。</p>
+  <p class="notice" id="wake" role="status" hidden></p>
+
+  <div id="order">
+  <form id="form" class="rgrid" novalidate>
+    <div class="rcol">
+      <fieldset class="rcard"><legend>1. 取餐時間</legend>
+        <label class="fl" for="pickupDate">取餐日期 <span class="req">必填</span></label>
+        <input id="pickupDate" type="date" required>
+        <p class="hint" id="dateHint">可預約今天起 14 天內，週一公休。</p>
+        <p class="err" id="dateErr" hidden></p>
+        <div class="fl">取餐時間 <span class="req">必選</span></div>
+        <div id="timeGroups"></div>
+        <p class="err" id="timeErr" hidden>請選擇取餐時間。</p>
+      </fieldset>
+
+      <fieldset class="rcard"><legend>2. 選擇披薩</legend>
+        <div class="grid pizzas" id="pizzas" role="group" aria-label="披薩口味"></div>
+        <div class="recipe" id="recipeBox" aria-live="polite">
+          <h3>3D 工坊客製配方</h3>
+          <p class="hint" id="recipeEmpty" style="margin:0">尚未帶入 3D 配方，可選經典口味或前往工坊。</p>
+          <dl id="recipeList" hidden></dl>
+          <p class="hint" id="recipeNote" hidden></p>
+          <div class="actions" style="margin-top:14px">
+            <a class="btn ghost" id="toBuilder" href="builder.html?from=takeout">前往 3D 工坊客製</a>
+            <button class="btn ghost" type="button" id="clearRecipe" hidden>清除 3D 配方</button>
+          </div>
+        </div>
+        <label class="fl" for="customPizzaNote">客製化披薩備註 <span class="opt">選填，最多 240 字</span></label>
+        <textarea id="customPizzaNote" rows="3" maxlength="240" placeholder="例如：餅皮烤焦一點、去黑橄欖、起司加量、切 8 片"></textarea>
+        <p class="hint"><span id="noteCount">0</span> / 240</p>
+        <p class="err" id="pizzaErr" hidden></p>
+      </fieldset>
+
+      <fieldset class="rcard"><legend>3. 取餐人</legend>
+        <div class="two">
+          <div><label class="fl" for="customerName">姓名 <span class="req">必填</span></label><input id="customerName" type="text" maxlength="30" autocomplete="name" placeholder="取餐人姓名"><p class="err" id="nameErr" hidden>請填寫姓名。</p></div>
+          <div><label class="fl" for="customerPhone">電話 <span class="req">必填</span></label><input id="customerPhone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="0912-345-678"><p class="err" id="phoneErr" hidden>請填寫 09 開頭的 10 碼手機號碼。</p></div>
+        </div>
+      </fieldset>
+    </div>
+
+    <aside class="rsum" aria-label="外帶摘要">
+      <h2>外帶摘要</h2>
+      <dl id="sumList"></dl>
+      <p class="err" id="formErr" role="alert" hidden></p>
+      <button class="btn" id="submit" type="submit" style="width:100%;justify-content:center">送出外帶訂單</button>
+      <p class="hint" style="margin-top:12px">送出後會顯示取餐碼，請截圖或記下。金額為預估，以店內結帳為準。如需更改請來電 (02) 2345-6789。</p>
+    </aside>
+  </form>
+
+  <div id="done" class="rcard done" hidden tabindex="-1">
+    <p class="eyebrow">外帶取餐憑證</p><h2>訂單已收到，我們開始準備了</h2>
+    <div class="code" id="doneCode" aria-label="取餐碼"></div>
+    <dl id="doneList"></dl>
+    <p class="hint">到店時請出示取餐碼或報上電話。要更改請來電 (02) 2345-6789。</p>
+    <p class="print-only">披薩工坊 Pizzeria｜(02) 2345-6789｜週二至週日 11:30–14:30、17:30–21:30（週一公休）｜請依取餐時間到店，並出示本憑證或報取餐碼。</p>
+    <div class="actions" style="margin-top:20px"><button class="btn" type="button" id="copyCode">複製取餐碼</button><button class="btn ghost" type="button" id="printBtn">列印憑證</button><span id="copyMsg" class="sr" role="status"></span></div>
+    <div class="actions" style="margin-top:12px"><button class="btn ghost" type="button" id="again">再訂一筆</button><a class="btn ghost" href="index.html">回首頁</a></div>
+  </div>
+
+  <div id="lookup" class="rcard" style="margin-top:20px">
+    <h2 style="font-size:20px;margin-bottom:6px">查詢外帶訂單</h2>
+    <p class="hint" style="margin:0 0 4px">輸入取餐碼與下單時留的電話，可以再看一次訂單內容。</p>
+    <form id="lookupForm" class="two" novalidate>
+      <div><label class="fl" for="lkCode">取餐碼</label><input id="lkCode" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 TK-K7M2"></div>
+      <div><label class="fl" for="lkPhone">電話</label><input id="lkPhone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="0912-345-678"></div>
+      <div class="lkrow"><button class="btn" id="lkBtn" type="submit">查詢訂單</button></div>
+    </form>
+    <p class="err" id="lkMsg" role="status" hidden></p>
+    <div id="lkResult" hidden></div>
+  </div>
+  </div>
+
+</div></section>
+</main>
+
+<footer id="visit" class="foot"><div class="wrap" style="padding-block:clamp(48px,8vw,88px)">
+  <h2>聞香而來，期待與您相遇</h2>
+  <div class="info">
+    <div><h3>營業時間</h3><p>週二至週日<br>11:30 - 14:30 ｜ 17:30 - 21:30<br>（週一公休）</p></div>
+    <div><h3>店鋪地址</h3><p>台北市信義區OO路OO號<br>（捷運OO站3號出口步行5分鐘）</p></div>
+    <div><h3>聯絡電話</h3><p>(02) 2345-6789</p></div>
+    <div><h3>社群連結</h3><p>Instagram / Facebook<br>@Pizzeria_BrandName</p></div>
+  </div>
+  <p class="copy">披薩工坊 Pizzeria ｜ 現點現擀、現烤出爐</p>
+</div></footer>
+<script defer src="config.js"></script>
+<script defer src="takeout.js"></script>
+</body></html>

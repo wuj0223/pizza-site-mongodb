@@ -1,10 +1,15 @@
 # 披薩工坊網站（MongoDB 版）
 
-網站和訂位 API 在同一個 Node.js 伺服器上，訂位資料存進 MongoDB 的 `pizza.reservations` 集合。
-瀏覽器不能直接連 MongoDB，所以中間要有這個伺服器；任何人用網址進來都能訂位。
+網站、內用訂位 API、外帶取餐 API 在同一個 Node.js 伺服器上。資料存進 MongoDB 的兩個**互相獨立**的集合：
+內用訂位 `pizza.reservations`、外帶取餐 `pizza.takeout_orders`。
+瀏覽器不能直接連 MongoDB，所以中間要有這個伺服器；任何人用網址進來都能訂位或下外帶單。
 
 ## 資料夾
-- `server.js` 伺服器（提供網站與訂位 API）
+- `server.js` 伺服器（提供網站、掛載兩組 API、啟動時建立索引）
+- `models/Reservation.js` 內用訂位：集合名稱、欄位白名單與驗證、索引
+- `models/TakeoutOrder.js` 外帶取餐：集合名稱、驗證、取餐碼產生、3D 配方快照與價格計算、索引
+- `routes/takeout.js` `/api/takeout-orders` 路由
+- `lib/util.js` 共用小工具（時區、日期、限流、送出 JSON）
 - `public/` 網站檔案（所有檔名都是小寫，部署到 Linux 主機不會出問題），結構如下：
 
 ```
@@ -12,7 +17,10 @@ public/
 ├─ index.html      首頁
 ├─ menu.html       菜單頁：口味分類篩選 + 完整菜單圖片
 ├─ builder.html    3D 披薩工坊（只有版面）
-├─ reserve.html    線上訂位頁
+├─ reserve.html    線上訂位頁（內用）
+├─ takeout.html    外帶取餐頁（唯一會接 3D 工坊配方的頁面）
+├─ catalog.json    外帶用的菜單／餅皮／配料名稱與價格（伺服器與外帶頁共用）
+├─ takeout-bridge.js   3D 工坊 → 外帶頁的橋接腳本（由伺服器附加到 builder.html，見下）
 ├─ config.js       訂位 API 位置（window.PIZZA_CONFIG.endpoint）
 ├─ styles.css      全站共用：色彩變數、導覽列、按鈕、頁尾、選項鈕
 ├─ home.css        首頁：主視覺、招牌區、Bootstrap 輪播
@@ -21,18 +29,26 @@ public/
 ├─ menu.css / menu.js          菜單頁樣式與篩選
 ├─ builder.css / builder.js    3D 工坊樣式與程式（Three.js）
 ├─ reserve.css / reserve.js    訂位頁樣式與程式
+├─ takeout.css / takeout.js    外帶頁樣式與程式
 └─ img/            圖片
 ```
 
-改配料或價格：改 `builder.js` 最上面的 `CRUSTS`、`MEATS`、`VEG`。
+改配料或價格：改 `builder.js` 最上面的 `CRUSTS`、`MEATS`、`VEG`，**同時**改 `catalog.json` 的同一筆（外帶訂單的價格由伺服器依 `catalog.json` 計算）。
 改經典配方：改 `builder.js` 的 `PRESETS`（面板上顯示哪四顆由 `QUICK` 決定）。
 改顏色：改 `styles.css` 最上面的色彩變數。
 
 ### 網站功能小抄
-- 3D 工坊：`builder.html?preset=hawaiian` 會直接套用配方（菜單頁的「在 3D 工坊試配」就是用這個）。「帶入訂位備註」把客製內容存進 `sessionStorage` 後跳到訂位頁，由 `reserve.js` 填入備註欄。
+- 3D 工坊：`builder.html?preset=hawaiian` 會直接套用配方（菜單頁的「在 3D 工坊試配」就是用這個）。右下角按鈕是「帶入外帶訂單」（原本的「帶入訂位備註」已由橋接腳本改掉），配方只會交給外帶頁。
 - 訂位頁：進頁面會先呼叫 `GET /api/health`，超過 3.5 秒沒回應就顯示「伺服器正在喚醒中」。送出超過 4 秒按鈕會改成「正在喚醒伺服器並送出…」。送出失敗後重送，只要內容沒變就沿用同一個訂位代號，伺服器會當成同一筆，不會重複訂位。
 - 訂位成功畫面有「複製訂位代號」和「列印／存成 PDF」，列印時只會印出憑證卡。
 - 「查詢／取消訂位」輸入代號 + 手機即可，不必是當初訂位的那台裝置。
+
+### 外帶取餐與 3D 工坊（只連動外帶頁，不連動內用訂位頁）
+- 流程：外帶頁「前往 3D 工坊客製」→ `builder.html?from=takeout` → 配好後按「帶入外帶訂單」→ 回到 `takeout.html`，自動顯示配方摘要（餅皮、起司、配料、預估價），並選好「客製化披薩」。「清除 3D 配方」會清掉暫存；「重新調整 3D 配方」會帶著配方回到工坊（`?from=takeout&edit=1`）。
+- 怎麼做到不改 `builder.html`／`builder.css`／`builder.js`：`server.js` 送出 `builder.html` 時，在 `</body>` 前多附一行 `<script defer src="takeout-bridge.js">`（磁碟上的檔案沒有變）。橋接腳本讀工坊畫面上已選的餅皮與配料，存成 `localStorage['pizza-takeout-recipe']`（只存餅皮與配料代號），再跳到外帶頁。
+- 內用訂位頁完全沒有 3D 資料：`reserve.js` 不讀任何配方或備註，`/api/reservations` 只收白名單欄位。
+- 如果你之後願意直接改 `builder.html`，把 `<script defer src="takeout-bridge.js"></script>` 加進去，並拿掉 `server.js` 裡的 `serveBuilder`，效果相同。
+- 外帶價格：前端只傳代號，名稱、單價、預估總價都由伺服器查 `catalog.json` 重算，改封包也改不了價格。
 
 ### 首頁開場動畫
 - 一進首頁會看到兩扇烤箱門，向下滾動就會往兩側拉開，露出主頁；往回捲到最上面，門會再關起來。右下角「略過開場」可直接跳過。
@@ -45,9 +61,11 @@ public/
 | 路由 | 說明 |
 |---|---|
 | `GET /api/health` | 回傳 `{ ok: true, status: "awake" }`，不查資料庫 |
-| `POST /api/reservations` | 新增訂位 |
+| `POST /api/reservations` | 新增內用訂位（只收白名單欄位，`builderConfig`、`customPizzaNote` 等多餘欄位會被忽略、不寫入） |
 | `POST /api/reservations/lookup` | 用 `code` + `phone` 查詢，回傳訂位內容（不含手機號碼） |
 | `POST /api/reservations/cancel` | 用 `code` + `phone` 取消 |
+| `POST /api/takeout-orders` | 新增外帶訂單，回傳 `{ ok, code, order }`；取餐碼 `TK-XXXX` 由伺服器產生 |
+| `GET /api/takeout-orders?code=TK-XXXX&phone=09xxxxxxxx` | 取餐碼 **加** 電話都對才回傳該筆訂單。不開放只用電話或列出全部，避免個資外洩；要看全部請用 Compass／mongosh |
 
 ### 關於 Three.js
 `builder.html` 目前從 cdnjs 載入 Three.js r128（加了 `defer`）。若想改成放在自己的網站裡：下載 https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js 存成 `public/three.min.js`，再把 `builder.html` 裡那行的 `src` 改成 `three.min.js`。程式需要的是 r128，換成其他版本可能會壞。
@@ -68,7 +86,7 @@ public/
     npm start
 
 打開 http://localhost:3000 ，到「線上訂位」送出一筆，再去 Atlas 的 Browse Collections
-查看 `pizza` 資料庫的 `reservations`，應該會看到那筆資料。
+查看 `pizza` 資料庫的 `reservations`，應該會看到那筆資料。再到「外帶取餐」下一筆，會看到新的 `takeout_orders` 集合（第一次寫入時自動建立，索引在伺服器啟動時建立）。
 
 ## 三、放到網路上（任一個都可以）
 Render、Railway、Fly.io 這類平台都支援 Node.js。以 Render 為例：
@@ -78,15 +96,25 @@ Render、Railway、Fly.io 這類平台都支援 Node.js。以 Render 為例：
 4. Environment 新增 `MONGODB_URI`（貼你的連線字串）。
 5. 部署完成後得到的網址就是網站網址。
 
-## 資料格式（reservations）
+## 資料格式
+### takeout_orders（外帶取餐）
+每筆外帶訂單一個文件：`code`（`TK-XXXX`，唯一索引）、`pickupDate`、`pickupTime`、`customerName`、`customerPhone`、
+`pizzaItem`（披薩名稱）、`pizzaId`（菜單代號或 `custom`）、`builderConfig`（3D 配方快照，沒有則為 `null`）、
+`customPizzaNote`（最多 240 字）、`estTotal`（預估金額）、`status`（預設 `pending`）、`createdAt`、`requestId`（防止網路重送時重複下單）。
+
+`builderConfig` 的內容：`source`、`crust`（`id`、`name`、`price`）、`toppings`（陣列，每項 `id`、`name`、`price`）、`toppingsTotal`、`estPrice`、`summary`。
+
+取餐時間規則（`models/TakeoutOrder.js` 最上面可改）：今天起 14 天內、週一公休、時間格同內用訂位（11:30–14:00、17:30–21:00，每 30 分鐘）、當天要提前 30 分鐘。
+
+### reservations（內用訂位）
 每筆訂位一個文件：`code`（6 碼代號）、`date`、`time`、`slot`、`kind`、`party`、`seating`、
 `childSeats`、`utensils`、`birthday`、`notes`、`name`、`phone`、`status`（confirmed／cancelled）、`createdAt`。
 
 ## 內建的保護
-- 伺服器端會再檢查一次：週一公休、過去的日期、時段、手機格式、人數 1–20。
+- 伺服器端會再檢查一次：週一公休、過去的日期、時段、手機格式、人數 1–20（外帶：日期範圍、時間格、餅皮與配料代號、備註長度）。
 - 同一個訂位代號重送不會重複新增（`code` 有唯一索引）。
-- 同一個 IP 每分鐘最多 30 次請求；單次請求上限 20 KB。
-- 沒有讀取訂位的 API，客人看不到別人的資料。查看請用 Atlas 或 MongoDB Compass。
+- 同一個 IP 每分鐘最多 30 次請求（訂位與外帶共用）；單次請求上限 20 KB。
+- 沒有「列出全部」的 API，客人看不到別人的資料；外帶查詢一定要取餐碼和電話都對。查看請用 Atlas 或 MongoDB Compass。
 
 ## 注意
 - 沒有自動發簡訊或 Email，確認訂位請用手機號碼聯絡客人。
@@ -94,11 +122,35 @@ Render、Railway、Fly.io 這類平台都支援 Node.js。以 Render 為例：
 - 客人頁面的「我的訂位」只存在他自己的瀏覽器；取消需要代號和手機號碼相符。
 - 手機號碼是個資，請設定好 Atlas 帳號權限，不要把連線字串公開。
 
-## 首頁窯溫切換器
+## 驗證兩張集合分開寫入（MongoDB Compass 或 mongosh）
+先在網站上各送一筆：「線上訂位」一筆、「外帶取餐」一筆（外帶可先用 3D 工坊配一份帶入）。
 
-`index.html` 的招牌區（`#signature`）輪播下方有「窯溫火候」卡片：滑桿與三顆快捷鈕（300°C 溫火、400°C 柴燒、485°C 猛火），預設 400°C。
+    mongosh "<你的連線字串>"
+    use pizza
+    show collections                       // 應該同時有 reservations 與 takeout_orders
 
-- 切換時會同步更新溫度、預估出爐秒數（180 → 90 → 60 秒）、火力條與說明文字。
-- 有 GSAP 時，溫度與秒數會跳動補間，並把 `contrast`、`saturate`、`brightness` 與暖橘光暈（`--glow`）寫到 `#pizzaCarousel` 的 CSS 變數；沒有 GSAP 或使用者開啟「減少動態」時直接切換。
-- 要改三段火候的數值與文案，編輯 `home-motion.js` 裡 `initTemp()` 的 `LEVELS`；要改外觀，編輯 `home-motion.css` 最後面「窯溫互動切換器」那一段。
-- 卡片預設隱藏，由 JavaScript 啟用，所以關掉 JavaScript 時不會出現無法操作的控制項。
+    db.reservations.countDocuments()
+    db.takeout_orders.countDocuments()
+
+    // 內用訂位：不應該有任何 3D／外帶欄位（兩個都要是 0）
+    db.reservations.countDocuments({ $or: [ { builderConfig: { $exists: true } }, { customPizzaNote: { $exists: true } }, { pizzaItem: { $exists: true } } ] })
+    // 外帶訂單：不應該有任何內用欄位（要是 0）
+    db.takeout_orders.countDocuments({ $or: [ { party: { $exists: true } }, { seating: { $exists: true } } ] })
+
+    // 看最新幾筆
+    db.reservations.find({}, { _id: 0, code: 1, date: 1, time: 1, party: 1, name: 1, status: 1 }).sort({ createdAt: -1 }).limit(3)
+    db.takeout_orders.find({}, { _id: 0, code: 1, pickupDate: 1, pickupTime: 1, pizzaItem: 1, "builderConfig.summary": 1, customPizzaNote: 1, estTotal: 1, status: 1 }).sort({ createdAt: -1 }).limit(3)
+
+    // 只看有帶 3D 配方的外帶單
+    db.takeout_orders.find({ builderConfig: { $ne: null } }, { _id: 0, code: 1, "builderConfig.summary": 1 })
+
+    // 索引（takeout_orders 應有 code 唯一、requestId 唯一（partial）、取餐日期時間、電話）
+    db.takeout_orders.getIndexes()
+    db.reservations.getIndexes()
+
+在 Compass 裡：左側選 `pizza`，會看到兩個集合；在 `reservations` 的 Filter 輸入 `{ builderConfig: { $exists: true } }` 應該查不到任何文件。
+
+## 外帶取餐的注意事項
+- 資料庫連線與環境變數都沒有變（`MONGODB_URI`、`DB_NAME`）。部署新版後，`takeout_orders` 會在第一筆外帶單寫入時自動出現。
+- 這個專案用的是 MongoDB 官方驅動程式，沒有使用 Express 或 Mongoose，所以不用多安裝任何套件（Render 的 Build 不受影響）。`models/` 裡的檔案扮演 Mongoose Model 的角色：集合名稱、欄位驗證、索引。
+- `catalog.json` 的價格要和 `builder.js`、`menu.html` 一致；不一致時外帶單以 `catalog.json` 為準。
