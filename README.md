@@ -16,6 +16,8 @@ public/
 ├─ config.js       訂位 API 位置（window.PIZZA_CONFIG.endpoint）
 ├─ styles.css      全站共用：色彩變數、導覽列、按鈕、頁尾、選項鈕
 ├─ home.css        首頁：主視覺、招牌區、Bootstrap 輪播
+├─ home-motion.css / home-motion.js   首頁開場：雙門滾動拉開（GSAP + ScrollTrigger）
+├─ oven-door-left.png / oven-door-right.png   開場用的烤箱門圖（可直接換成你自己的圖，檔名不變）
 ├─ menu.css / menu.js          菜單頁樣式與篩選
 ├─ builder.css / builder.js    3D 工坊樣式與程式（Three.js）
 ├─ reserve.css / reserve.js    訂位頁樣式與程式
@@ -31,6 +33,13 @@ public/
 - 訂位頁：進頁面會先呼叫 `GET /api/health`，超過 3.5 秒沒回應就顯示「伺服器正在喚醒中」。送出超過 4 秒按鈕會改成「正在喚醒伺服器並送出…」。送出失敗後重送，只要內容沒變就沿用同一個訂位代號，伺服器會當成同一筆，不會重複訂位。
 - 訂位成功畫面有「複製訂位代號」和「列印／存成 PDF」，列印時只會印出憑證卡。
 - 「查詢／取消訂位」輸入代號 + 手機即可，不必是當初訂位的那台裝置。
+
+### 首頁開場動畫
+- 一進首頁會看到兩扇烤箱門，向下滾動就會往兩側拉開，露出主頁；往回捲到最上面，門會再關起來。右下角「略過開場」可直接跳過。
+- 想換門的圖片：用同樣檔名覆蓋 `oven-door-left.png`、`oven-door-right.png`。建議各 1000×1500 左右，把手或接縫畫在靠中線的那一側，圖片會以 `object-fit: cover` 填滿各 50% 的畫面。
+- 想調整速度：捲動距離是 `home-motion.css` 裡 `#oven-scroll-spacer` 的高度（預設 100vh，調大會拉長開門過程），平滑程度是 `home-motion.js` 的 `scrub: 1`。
+- 保險機制：GSAP 載入失敗、載入超過 6 秒，或使用者開啟「減少動態」時，整個開場會自動關閉，網站照常使用，門不會擋住畫面。
+- 只有 `index.html` 使用這些檔案，3D 工坊不受影響。
 
 ### API 一覽
 | 路由 | 說明 |
@@ -84,3 +93,12 @@ Render、Railway、Fly.io 這類平台都支援 Node.js。以 Render 為例：
 - 沒有名額上限檢查。
 - 客人頁面的「我的訂位」只存在他自己的瀏覽器；取消需要代號和手機號碼相符。
 - 手機號碼是個資，請設定好 Atlas 帳號權限，不要把連線字串公開。
+
+## 首頁窯溫切換器
+
+`index.html` 的招牌區（`#signature`）輪播下方有「窯溫火候」卡片：滑桿與三顆快捷鈕（300°C 溫火、400°C 柴燒、485°C 猛火），預設 400°C。
+
+- 切換時會同步更新溫度、預估出爐秒數（180 → 90 → 60 秒）、火力條與說明文字。
+- 有 GSAP 時，溫度與秒數會跳動補間，並把 `contrast`、`saturate`、`brightness` 與暖橘光暈（`--glow`）寫到 `#pizzaCarousel` 的 CSS 變數；沒有 GSAP 或使用者開啟「減少動態」時直接切換。
+- 要改三段火候的數值與文案，編輯 `home-motion.js` 裡 `initTemp()` 的 `LEVELS`；要改外觀，編輯 `home-motion.css` 最後面「窯溫互動切換器」那一段。
+- 卡片預設隱藏，由 JavaScript 啟用，所以關掉 JavaScript 時不會出現無法操作的控制項。

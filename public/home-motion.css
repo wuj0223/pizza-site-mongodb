@@ -1,0 +1,126 @@
+/* ==========================================================
+   首頁開場動畫：雙門滾動拉開（GSAP + ScrollTrigger）
+   只給 index.html 用。動畫邏輯在 home-motion.js。
+
+   重要：預設完全不顯示。只有 <html class="oven-on"> 時才會啟用，
+   這個 class 由 index.html 的小腳本加上、home-motion.js 確認 GSAP 載入成功後保留。
+   這樣即使 CDN 失敗或使用者關閉 JavaScript，網站也不會被門擋住。
+   ========================================================== */
+
+#oven-doors,
+#oven-scroll-spacer{display:none}
+
+/* ---------- 滾動觸發區塊：給 ScrollTrigger 量進度用，本身看不見 ---------- */
+html.oven-on #oven-scroll-spacer{display:block;height:100vh;height:100svh}
+
+/* ---------- 頂層：固定在整個畫面上方，蓋住主頁 ---------- */
+html.oven-on #oven-doors{
+  display:block;position:fixed;inset:0;z-index:9999;overflow:hidden;
+  pointer-events:none;           /* 容器本身不擋點擊；只有門和略過鈕會接收 */
+}
+
+/* 兩片門：各佔 50vw、滿版高。多出 1px 重疊在中線，避免出現亮縫 */
+.oven-door{
+  position:absolute;top:0;height:100%;width:calc(50% + 1px);
+  object-fit:cover;background:#140c0a;
+  pointer-events:auto;user-select:none;-webkit-user-drag:none;will-change:transform;
+}
+.oven-door--left{left:0;object-position:right center}   /* 緊貼中線：保留靠縫的那一側 */
+.oven-door--right{right:0;object-position:left center}
+
+/* 門縫裡透出的爐火光，隨門打開慢慢消失 */
+.oven-glow{
+  position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 42% 62% at 50% 50%,rgba(255,138,61,.6),rgba(255,90,20,.2) 45%,transparent 72%);
+}
+
+/* ---------- 中間提示字 ---------- */
+.oven-hint{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;margin:0;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:12px 24px 8px;border-radius:999px;pointer-events:none;white-space:nowrap;
+  background:rgba(8,3,2,.62);border:1px solid var(--line);backdrop-filter:blur(3px);
+  font-family:var(--font-display);font-weight:900;font-size:clamp(17px,2.4vw,26px);letter-spacing:.12em;
+  color:var(--cream);text-shadow:0 2px 14px #000;
+}
+.oven-hint span{color:var(--ember);font-size:1.1em;line-height:1;animation:oven-bob 1.6s ease-in-out infinite}
+@keyframes oven-bob{0%,100%{transform:translateY(-2px)}50%{transform:translateY(4px)}}
+
+/* ---------- 右下角：略過開場 ---------- */
+.oven-skip{
+  position:absolute;z-index:3;pointer-events:auto;cursor:pointer;
+  right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));
+  min-height:44px;padding:8px 18px;border-radius:999px;
+  background:rgba(8,3,2,.6);color:var(--dim);border:1px solid var(--line);
+  font:500 14px var(--font-body);letter-spacing:.04em;transition:color .2s,border-color .2s;
+}
+.oven-skip:hover{color:var(--cream);border-color:var(--ember)}
+
+/* ---------- 開完之後：整層隱藏，且不擋任何點擊 ---------- */
+#oven-doors.is-done{opacity:0;visibility:hidden;pointer-events:none}
+#oven-doors.is-done *{pointer-events:none}
+
+/* ---------- 使用者開啟「減少動態」：不顯示開場，主頁直接呈現 ---------- */
+@media (prefers-reduced-motion:reduce){
+  #oven-doors,#oven-scroll-spacer{display:none!important}
+}
+
+/* ==========================================================
+   #signature：窯溫互動切換器（300°C → 400°C → 485°C）
+   數值由 home-motion.js 寫進 #pizzaCarousel 的 CSS 變數：
+   --t-contrast / --t-saturate / --t-brightness（照片濾鏡）、--glow（暖橘光暈 0~1）
+   ========================================================== */
+
+/* 輪播 + 切換器放在同一欄；min-width:0 讓內容能在手機上縮小 */
+.sig-media{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+/* ---------- 輪播：隨窯溫改變的濾鏡與光暈 ---------- */
+#pizzaCarousel.photo{
+  border-color:rgba(255,138,61,calc(.2 + var(--glow,0) * .45));
+  box-shadow:
+    0 24px 60px rgba(0,0,0,.5),
+    0 0 calc(var(--glow,0) * 90px) calc(var(--glow,0) * 14px) rgba(255,138,61,calc(var(--glow,0) * .5));
+}
+#pizzaCarousel .carousel-item img{
+  filter:contrast(var(--t-contrast,1)) saturate(var(--t-saturate,1)) brightness(var(--t-brightness,1));
+}
+/* 底部升起的爐火光：蓋在照片上、字幕與按鈕之下，不擋點擊 */
+#pizzaCarousel::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 90% 75% at 50% 112%,rgba(255,120,40,.6),rgba(255,80,10,.2) 50%,transparent 80%);
+  opacity:calc(var(--glow,0) * .7);
+}
+
+/* ---------- 切換器卡片 ---------- */
+.temp{
+  padding:20px 18px 18px;border:1px solid var(--line);border-radius:14px;
+  background:linear-gradient(180deg,rgba(255,138,61,.1),rgba(255,200,150,.04));
+}
+.temp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.temp-head .eyebrow{margin-bottom:4px}
+.temp-sub{margin:0;color:var(--dim);font-size:14px;line-height:1.5}
+.temp-readout{font-family:var(--font-display);font-weight:900;font-size:clamp(34px,5vw,46px);line-height:1;color:var(--ember);font-variant-numeric:tabular-nums;white-space:nowrap}
+.temp-stats{display:flex;align-items:center;gap:16px;margin:14px 0 2px}
+.temp-time{display:flex;flex-direction:column;line-height:1.3;flex:none}
+.temp-time .k{font-size:12px;color:var(--dim);letter-spacing:.06em}
+.temp-time b{font-family:var(--font-display);font-size:18px;font-variant-numeric:tabular-nums}
+.temp-meter{flex:1;min-width:0;height:8px;border-radius:999px;background:rgba(255,200,150,.12);overflow:hidden}
+.temp-meter i{display:block;height:100%;width:67%;border-radius:inherit;background:linear-gradient(90deg,#c4501c,#ff8a3d,#ffd23a)}
+
+/* 滑桿：三段（300 / 400 / 485） */
+.temp input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:4px 0 0;background:transparent;cursor:pointer}
+.temp input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:999px;border:1px solid var(--line);background:linear-gradient(90deg,#6e2412 0%,#c4501c 45%,#ff8a3d 72%,#ffd23a 100%)}
+.temp input[type=range]::-moz-range-track{height:10px;border-radius:999px;border:1px solid var(--line);background:linear-gradient(90deg,#6e2412 0%,#c4501c 45%,#ff8a3d 72%,#ffd23a 100%)}
+.temp input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:var(--cream);border:3px solid var(--ember);box-shadow:0 0 0 4px rgba(255,138,61,.25),0 2px 8px rgba(0,0,0,.5)}
+.temp input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--cream);border:3px solid var(--ember);box-shadow:0 0 0 4px rgba(255,138,61,.25),0 2px 8px rgba(0,0,0,.5)}
+.temp input[type=range]:focus-visible{outline:none}
+.temp input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid var(--cream);outline-offset:3px}
+.temp input[type=range]:focus-visible::-moz-range-thumb{outline:2px solid var(--cream);outline-offset:3px}
+.temp-ticks{display:flex;justify-content:space-between;margin:-6px 2px 0;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+
+/* 快捷按鈕（沿用站上的 .chip 外觀） */
+.temp-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.temp-btns .chip{justify-content:center;text-align:center;padding:10px 6px}
+.temp-btns .chip b{font-variant-numeric:tabular-nums}
+
+.temp-desc{margin:14px 0 0;min-height:calc(1.7em * 3);color:#ead6c0;font-size:15px}
