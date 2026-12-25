@@ -1,40 +1,27 @@
 /* ==========================================================
-   線上訂位頁專屬樣式：月曆、時段、人數、座位、摘要、成功畫面、我的訂位
-   （選項鈕 .chip 與 .grid 在 base.css）
+   線上訂餐頁（reserve.html）：頁首的內用／外帶切換、淡入淡出，
+   以及「內用訂位」面板專屬的樣式：月曆、時段、人數、座位、需求、我的訂位。
+   表單共用樣式在 form.css，外帶面板專屬樣式在 takeout.css。
    ========================================================== */
-.warn{background:rgba(255,80,40,.14);border:1px solid rgba(255,120,80,.5);border-radius:10px;padding:12px 16px;margin:0 0 20px}
-.rgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
-.rcol{display:flex;flex-direction:column;gap:20px;min-width:0}
-.rcard{margin:0;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:22px 20px 24px;min-width:0}
-.rcard legend{font-family:var(--font-display);font-weight:900;font-size:20px;padding:0 8px;margin-left:-8px}
-.fl{display:block;font-weight:700;margin:20px 0 8px}
-.rcard legend+.fl{margin-top:8px}
-.req{font-size:12px;color:var(--ember);font-weight:700;margin-left:6px}
-.opt{font-size:12px;color:var(--dim);font-weight:400;margin-left:6px}
-.hint{color:var(--dim);font-size:13px;margin:8px 0 0;line-height:1.5}
-.err{color:#ff9a86;font-size:13px;margin:6px 0 0}
-input[type=text],input[type=tel],textarea{width:100%;min-height:48px;padding:12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,200,150,.06);color:var(--cream);font:inherit}
-input::placeholder,textarea::placeholder{color:#8f7767}
-input:focus-visible,textarea:focus-visible{outline:2px solid var(--ember);outline-offset:1px}
-input[aria-invalid="true"]{border-color:#ff7a62}
-textarea{resize:vertical}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.two .fl{margin-top:8px}
-.rcard .chip{min-height:48px}
-.rcard .chip .tick{display:none}
-.rcard .chip[aria-pressed="true"] .tick{display:inline}
-.rcard .chip:disabled{opacity:.38}
+
+/* ---------- 頁首：標題 + 內用／外帶切換鈕 ---------- */
+.modehead{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+.seg{display:inline-flex;padding:4px;gap:4px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.seg button{min-height:44px;padding:8px 22px;border:0;border-radius:999px;background:transparent;color:var(--cream);font:700 16px var(--font-body);cursor:pointer;white-space:nowrap;transition:background .25s,color .25s}
+.seg button:hover:not([aria-selected="true"]){background:rgba(255,200,150,.12)}
+.seg button[aria-selected="true"]{background:var(--ember);color:#240a04}
+.seg button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+
+/* ---------- 淡入淡出：頁首文字與兩個面板 ---------- */
+.fade{transition:opacity .22s ease}
+.fade.is-out{opacity:0}
+@media (prefers-reduced-motion:reduce){.fade{transition:none}.seg button{transition:none}}
+
+/* ---------- 內用訂位面板 ---------- */
+#times{margin-top:12px}
 .seats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .seats .chip{align-items:flex-start;flex-direction:column;gap:2px}
 .seats .chip small{color:var(--dim);font-size:12px}
-.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:12px}
-.times .chip{justify-content:center;font-variant-numeric:tabular-nums}
-.stepper{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
-.stepper.small{margin-top:8px}
-.step{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--cream);font:700 22px var(--font-body);cursor:pointer;line-height:1}
-.step:hover:not(:disabled){border-color:var(--ember)}
-.step:disabled{opacity:.35;cursor:not-allowed}
-.sval{min-width:2ch;text-align:center;font-family:var(--font-display);font-weight:900;font-size:28px;font-variant-numeric:tabular-nums}
 .needs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .need .nl{display:block;font-weight:500;margin-bottom:0}
 .cal{max-width:380px}
@@ -48,23 +35,11 @@ textarea{resize:vertical}
 .day:disabled{background:transparent;color:#6f5a4c;cursor:not-allowed}
 .day.off:disabled::after{content:"休";position:absolute;right:4px;bottom:1px;font-size:10px;color:#a8826a}
 .day.today{border-color:var(--line)}
-.rsum{position:sticky;top:calc(80px + env(safe-area-inset-top,0px));border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:22px 20px}
-.rsum h2{font-size:20px;margin-bottom:12px}
-dl{margin:0}
-.rsum dl,.done dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin-bottom:16px}
-dt{color:var(--dim);font-size:14px}dd{margin:0;overflow-wrap:anywhere}
-.rsum dd.empty{color:#8f7767}
-.done{max-width:640px;margin:0 auto;text-align:center}
-.done dl{text-align:left;margin:20px auto;max-width:420px}
-.code{font-family:var(--font-display);font-weight:900;font-size:clamp(36px,8vw,56px);letter-spacing:.2em;color:var(--ember);margin:8px 0 4px}
-.done .actions{justify-content:center}
-.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(80,200,120,.18);color:#8fe3ad}
 .pill.cx{background:rgba(255,120,80,.18);color:#ffa58f}
-@media (max-width:900px){.rgrid{grid-template-columns:minmax(0,1fr)}.rsum{position:static}}
-@media (max-width:560px){.two{grid-template-columns:1fr}.rcard{padding:20px 16px 22px}}
 .mrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;border-top:1px solid var(--line)}
 .mrow:first-child{border-top:0}
 .mrow.cx .mt{opacity:.5}
 .mrow .mt{flex:1;min-width:200px}
-.mrow .mt b{display:block}.mrow .mt span{color:var(--dim);font-size:14px}
+.mrow .mt b{display:block}
+.mrow .mt span{color:var(--dim);font-size:14px}
 .mrow .btn{min-height:36px;padding:4px 14px;font-size:13px}

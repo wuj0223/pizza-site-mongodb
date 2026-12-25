@@ -5,7 +5,8 @@ var KINDS={regular:{label:'一般訂位',sub:'1–6 位',min:1,max:6,def:2},grou
 var SEATS=[{id:'bar',label:'吧檯窯爐區',sub:'可觀看主廚現烤'},{id:'window',label:'靠窗區',sub:'明亮舒適'},{id:'table',label:'一般方桌',sub:'標準座位'},{id:'long',label:'多人長桌',sub:'適合聚餐'}];
 var WD=['日','一','二','三','四','五','六'];
 var S={date:null,slot:'lunch',time:null,kind:'regular',party:2,seating:'table',child:false,childN:1,utensils:2,uTouched:false,bday:false};
-var ENDPOINT=(window.PIZZA_CONFIG&&window.PIZZA_CONFIG.endpoint)||'',MYKEY='pizza-my-reservations',busy=false,today=new Date(),cur;
+var ENDPOINT=(window.PIZZA_CONFIG&&window.PIZZA_CONFIG.endpoint)||'',MYKEY='pizza-my-reservations',busy=false,pend=null,lkBusy=false,today=new Date(),cur;
+var HEALTH=ENDPOINT.replace(/\/reservations\/?$/,'/health'); /* /api/reservations → /api/health */
 today.setHours(0,0,0,0);cur={y:today.getFullYear(),m:today.getMonth()};
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function parse(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
@@ -101,7 +102,7 @@ function renderNeeds(){
 }
 /* ---------- summary ---------- */
 function row(dl,k,v){dl.appendChild(mk('dt','',k));var d=mk('dd',v?'':'empty',v||'尚未選擇');dl.appendChild(d)}
-function seatLabel(id){return SEATS.filter(function(s){return s.id===id})[0].label}
+function seatLabel(id){var s=SEATS.filter(function(x){return x.id===id})[0];return s?s.label:String(id||'')}
 function renderSum(){
   var dl=$('sumList');dl.textContent='';
   row(dl,'日期',S.date?dlabel(S.date):'');
@@ -134,18 +135,24 @@ $('form').addEventListener('submit',function(e){
   e.preventDefault();if(busy)return;
   if(!ENDPOINT){$('dbwarn').hidden=false;return}
   var c=validate();if(!c)return;
-  var code=codeGen();
+  /* 送出失敗後重送：資料沒變就沿用同一個代號，伺服器會當成同一筆，不會重複訂位 */
+  var fp=JSON.stringify([S.date,S.time,S.slot,S.party,S.seating,S.child?S.childN:0,S.utensils,S.bday,$('notes').value.trim().slice(0,300),c.name,c.phone]);
+  var code=(pend&&pend.fp===fp)?pend.code:codeGen();pend={fp:fp,code:code};
   var rec={code:code,date:S.date,time:S.time,slot:S.slot,kind:S.kind,party:S.party,seating:S.seating,
     childSeats:S.child?S.childN:0,utensils:S.utensils,birthday:S.bday,notes:$('notes').value.trim().slice(0,300),
     name:c.name,phone:c.phone,status:'confirmed',createdAt:Date.now()};
   busy=true;var btn=$('submit');btn.disabled=true;btn.textContent='送出中…';
+  /* 超過 4 秒還沒完成，多半是免費主機正在喚醒：改字提醒，避免被當成當機而連點 */
+  var slow=setTimeout(function(){btn.textContent='正在喚醒伺服器並送出…'},4000);
   post(rec).then(function(){
+    clearTimeout(slow);pend=null;
     saveMine(rec);busy=false;btn.disabled=false;btn.textContent='送出訂位';showDone(rec);renderMine(loadMine());
   },function(err){
+    clearTimeout(slow);
     busy=false;btn.disabled=false;btn.textContent='送出訂位';
     var fe=$('formErr');fe.hidden=false;
     var m=err&&err.message;
-    fe.textContent=m==='closed_monday'?'週一公休，請改選其他日期。':m==='past_date'?'日期已過，請重新選擇。':'送出失敗，請稍後再試（可以放心重送，不會重複訂位），或來電 (02) 2345-6789。';
+    fe.textContent=m==='closed_monday'?'週一公休，請改選其他日期。':m==='past_date'?'日期已過，請重新選擇。':m==='timeout'?'伺服器回應逾時（可能正在喚醒），請稍後再試。重送不會重複訂位。':m==='too_many_requests'?'操作太頻繁，請稍等一分鐘再試。':'送出失敗，請稍後再試（可以放心重送，不會重複訂位），或來電 (02) 2345-6789。';
   });
 });
 function showDone(r){
@@ -179,10 +186,12 @@ renderAll();
 
 /* ---------- my reservations ---------- */
 function post(payload){
-  var url=ENDPOINT+(payload.action==='cancel'?'/cancel':'');
-  return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  var url=ENDPOINT+(payload.action==='cancel'?'/cancel':payload.action==='lookup'?'/lookup':'');
+  var ac=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ac)ac.abort()},75000);
+  return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ac?ac.signal:undefined})
     .then(function(r){return r.json()})
-    .then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'fail');return j});
+    .then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'fail');return j})
+    .then(function(j){clearTimeout(t);return j},function(e){clearTimeout(t);if(e&&e.name==='AbortError')throw new Error('timeout');throw e});
 }
 function loadMine(){try{return JSON.parse(localStorage.getItem(MYKEY)||'[]')}catch(e){return []}}
 function storeMine(l){try{localStorage.setItem(MYKEY,JSON.stringify(l))}catch(e){}}
@@ -202,4 +211,77 @@ function renderMine(list){
 function startMine(){renderMine(loadMine())}
 if(!ENDPOINT)$('dbwarn').hidden=false;
 startMine();
+
+/* ---------- 喚醒提示：進頁面時先叫一次 /api/health ---------- */
+(function checkHealth(){
+  if(!ENDPOINT)return;
+  var w=$('wake'),fin=false;
+  var show=setTimeout(function(){if(!fin){w.className='notice';w.textContent='伺服器正在喚醒中，首次連線可能需要幾秒鐘，請稍候…';w.hidden=false}},3500);
+  var ac=window.AbortController?new AbortController():null,kill=setTimeout(function(){if(ac)ac.abort()},90000);
+  fetch(HEALTH,{cache:'no-store',signal:ac?ac.signal:undefined})
+    .then(function(r){return r.json()})
+    .then(function(j){if(!j||!j.ok)throw new Error('bad');fin=true;clearTimeout(show);clearTimeout(kill);w.hidden=true},
+      function(){fin=true;clearTimeout(show);clearTimeout(kill);w.className='warn';w.textContent='目前連不上伺服器，請稍後再試，或來電 (02) 2345-6789。';w.hidden=false});
+})();
+
+/* ---------- 憑證卡：複製代號、列印 ---------- */
+$('copyCode').onclick=function(){
+  var btn=this,code=$('doneCode').textContent,label=btn.textContent;
+  function ok(){btn.textContent='已複製！';$('copyMsg').textContent='已複製訂位代號 '+code;setTimeout(function(){btn.textContent=label;$('copyMsg').textContent=''},2000)}
+  function legacy(){
+    var ta=document.createElement('textarea');ta.value=code;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta);ta.select();var done=false;
+    try{done=document.execCommand('copy')}catch(e){}
+    document.body.removeChild(ta);
+    if(done)ok();else{btn.textContent='請手動複製代號';setTimeout(function(){btn.textContent=label},2500)}
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(ok,legacy);else legacy();
+};
+$('printBtn').onclick=function(){window.print()};
+
+/* ---------- 跨裝置：用「代號 + 手機」查詢或取消 ---------- */
+function lkMsg(t){var m=$('lkMsg');m.textContent=t||'';m.hidden=!t}
+$('lkCode').addEventListener('input',function(){this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
+function renderLookup(r,phone){
+  var box=$('lkResult');box.textContent='';box.hidden=false;
+  var cx=r.status==='cancelled';
+  var head=mk('div','lkhead');head.appendChild(mk('b','',dlabel(r.date)+' '+r.time));head.appendChild(mk('span','pill'+(cx?' cx':''),cx?'已取消':'已訂位'));box.appendChild(head);
+  var dl=mk('dl');
+  row(dl,'代號',r.code);row(dl,'時段',(SLOTS[r.slot]||{}).label||'');row(dl,'人數',r.party+' 位');row(dl,'座位',seatLabel(r.seating));
+  row(dl,'訂位人',r.name);
+  var ex=[];if(r.childSeats)ex.push('兒童座椅 '+r.childSeats+' 張');if(r.birthday)ex.push('慶生');ex.push('餐具 '+r.utensils+' 套');if(r.notes)ex.push('備註：'+r.notes);
+  row(dl,'需求',ex.join('、'));box.appendChild(dl);
+  if(!cx&&r.date>=ymd(today)){
+    var b=mk('button','btn ghost','取消這筆訂位');b.type='button';var armed=false,tm;
+    b.onclick=function(){
+      if(!armed){armed=true;b.textContent='再按一次確認取消';tm=setTimeout(function(){armed=false;b.textContent='取消這筆訂位'},5000);return}
+      clearTimeout(tm);b.disabled=true;b.textContent='取消中…';
+      post({action:'cancel',code:r.code,phone:phone}).then(function(){
+        r.status='cancelled';renderLookup(r,phone);
+        var l=loadMine();l.forEach(function(x){if(x.code===r.code)x.status='cancelled'});storeMine(l);renderMine(l);
+      },function(){b.disabled=false;armed=false;b.textContent='取消失敗，請來電 (02) 2345-6789'});
+    };
+    box.appendChild(b);
+  }else if(!cx){box.appendChild(mk('p','hint','這筆訂位的日期已過，無法在線上取消。'))}
+}
+$('lookupForm').addEventListener('submit',function(e){
+  e.preventDefault();if(lkBusy)return;
+  if(!ENDPOINT){$('dbwarn').hidden=false;return}
+  var code=$('lkCode').value.trim().toUpperCase(),ph=$('lkPhone').value.replace(/[\s-]/g,'');
+  if(!/^[A-Z2-9]{6}$/.test(code)){lkMsg('請輸入 6 碼訂位代號（英文字母與數字）。');$('lkCode').focus();return}
+  if(!/^09\d{8}$/.test(ph)){lkMsg('請輸入訂位時留的 09 開頭 10 碼手機號碼。');$('lkPhone').focus();return}
+  lkMsg('');$('lkResult').hidden=true;lkBusy=true;
+  var btn=$('lkBtn');btn.disabled=true;btn.textContent='查詢中…';
+  var slow=setTimeout(function(){btn.textContent='正在喚醒伺服器並查詢…'},4000);
+  function end(){clearTimeout(slow);lkBusy=false;btn.disabled=false;btn.textContent='查詢訂位'}
+  post({action:'lookup',code:code,phone:ph}).then(function(j){
+    end();var r=j.reservation;
+    if(!r||typeof r.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)){lkMsg('查詢結果格式不正確，請來電 (02) 2345-6789。');return}
+    renderLookup(r,ph);
+    saveMine(Object.assign({},r,{phone:ph}));renderMine(loadMine()); /* 順便加進這台裝置的「我的訂位」 */
+  },function(err){
+    end();var m=err&&err.message;
+    lkMsg(m==='not_found'?'找不到這筆訂位，請確認代號與手機號碼是否正確。':m==='too_many_requests'?'查詢太頻繁，請稍等一分鐘再試。':m==='timeout'?'伺服器回應逾時（可能正在喚醒），請稍後再試。':'查詢失敗，請稍後再試，或來電 (02) 2345-6789。');
+  });
+});
 })();

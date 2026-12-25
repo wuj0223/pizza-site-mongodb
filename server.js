@@ -5,7 +5,7 @@
  *
  *   models/Reservation.js   內用訂位（Collection: reservations）
  *   models/TakeoutOrder.js  外帶取餐（Collection: takeout_orders），兩張表互不相通
- *   routes/takeout.js       /api/takeout-orders
+ *   routes/takeout.js       /api/takeout-orders（購物車式訂單：多個品項、各自數量）
  *   lib/util.js             共用小工具
  */
 const http = require('http');
@@ -86,10 +86,10 @@ async function main() {
   }
 
   /**
-   * builder.html（3D 工坊）本身不改：伺服器在送出時，於 </body> 前多附一行 takeout-bridge.js。
-   * 這支橋接腳本只做一件事：把工坊上的「帶入訂位備註」鈕改成「帶入外帶訂單」，把配方交給外帶頁。
+   * builder.html（3D 工坊）的版面不改：伺服器在送出時，於 </body> 前多附 js/cart-store.js 與 js/takeout-bridge.js 兩行。
+   * 橋接腳本只做一件事：把工坊上的「帶入訂位備註」鈕改成「帶入外帶訂單」，把配方加進外帶購物車（可帶多個）。
    */
-  const BRIDGE_TAG = '<script defer src="takeout-bridge.js"></script>';
+  const BRIDGE_TAG = '<script defer src="js/cart-store.js"></script><script defer src="js/takeout-bridge.js"></script>';
   function serveBuilder(req, res, file) {
     fs.readFile(file, 'utf8', (err, html) => {
       if (err) return send(res, 404, 'Not Found');
@@ -100,8 +100,13 @@ async function main() {
     });
   }
 
-  function serveStatic(req, res, pathname) {
+  function serveStatic(req, res, pathname, url) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method Not Allowed');
+    // 外帶取餐已併入「線上訂餐」頁的切換面板；舊網址 takeout.html 導過去（保留 ?recipe=1 之類的參數）
+    if (pathname === '/takeout.html') {
+      res.writeHead(302, { Location: '/reserve.html' + url.search + '#takeout', 'Cache-Control': 'no-store' });
+      return res.end();
+    }
     let rel; try { rel = decodeURIComponent(pathname); } catch (e) { return send(res, 400, 'Bad Request'); }
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.normalize(path.join(PUBLIC_DIR, rel));
@@ -118,7 +123,7 @@ async function main() {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     const pathname = url.pathname;
-    const run = pathname.startsWith('/api/') ? api(req, res, pathname, url) : Promise.resolve(serveStatic(req, res, pathname));
+    const run = pathname.startsWith('/api/') ? api(req, res, pathname, url) : Promise.resolve(serveStatic(req, res, pathname, url));
     run.catch((e) => { console.error(e); if (!res.headersSent) send(res, 500, { ok: false, error: 'server_error' }); else res.end(); });
   });
   server.listen(PORT, () => console.log('披薩工坊已啟動： http://localhost:' + PORT));

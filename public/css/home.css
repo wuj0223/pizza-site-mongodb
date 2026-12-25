@@ -14,10 +14,7 @@
 .props{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;margin:26px 0 0;padding:0;color:var(--dim);font-size:15px}
 .props li::before{content:"✓ ";color:var(--ember);font-weight:700}
 
-/* ---------- 招牌區與聚餐區：左右兩欄 ---------- */
-.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center}
-.split.rev>:first-child{order:2}
-.split h2{margin-bottom:18px}
+/* ---------- 招牌區與聚餐區的圖片與文字 ---------- */
 .photo{border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.5)}
 .photo img{width:100%;aspect-ratio:4/3;object-fit:cover}
 .star{font-family:var(--font-display);font-size:clamp(20px,2.4vw,26px);font-weight:700;margin-bottom:6px}
@@ -29,8 +26,6 @@
 @media (max-width:720px){
   .hero>img{object-position:72% center}
   .hero::before{background:linear-gradient(0deg,rgba(5,2,2,.96) 0%,rgba(5,2,2,.72) 55%,rgba(5,2,2,.35) 100%)}
-  .split{grid-template-columns:minmax(0,1fr)}
-  .split.rev>:first-child{order:0}
 }
 
 /* ---------- Bootstrap 5.3 輪播樣式（取自官方 carousel 規則；若網站改為載入完整 bootstrap.min.css，可刪除這一段） ---------- */

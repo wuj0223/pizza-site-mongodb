@@ -29,6 +29,9 @@
 .crusts{grid-template-columns:1fr 1fr}
 .sw{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
 
+/* ---------- 經典配方快捷鍵 ---------- */
+.presets .chip .p{overflow-wrap:anywhere}
+
 /* ---------- 價格列 ---------- */
 .sum{margin:18px -18px 0;padding:14px 18px;background:linear-gradient(0deg,#120604 70%,rgba(18,6,4,.9));border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;bottom:0}
 .sum .txt{flex:1;min-width:140px}
@@ -36,6 +39,8 @@
 .sum .price{font-family:var(--font-display);font-weight:900;font-size:26px;font-variant-numeric:tabular-nums}
 .clear{font:inherit;font-size:14px;color:var(--cream);background:none;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
 .clear:hover{border-color:var(--ember)}
+.sum .btn{min-height:40px;padding:6px 16px;font-size:14px}
+.sum .btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
 
 /* ---------- 平板與手機版 ---------- */
 @media (max-width:900px){

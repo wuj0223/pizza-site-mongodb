@@ -1,6 +1,6 @@
 'use strict';
 /**
- * 外帶取餐 API（只碰 takeout_orders 這張表，不碰 reservations）
+ * 外帶取餐 API（只碰 takeout_orders 這張表，不碰 reservations）。一張單可以有多個品項、各自數量。
  *   POST /api/takeout-orders   建立訂單 → { ok, code, order }
  *   GET  /api/takeout-orders?code=TK-XXXX&phone=09xxxxxxxx   用取餐碼 + 電話查自己的訂單
  *

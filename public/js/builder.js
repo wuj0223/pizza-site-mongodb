@@ -12,7 +12,20 @@ var VEG=[{id:'tomato',name:'番茄',price:15,color:'#ff3b20',n:6,size:.38},{id:'
  {id:'green',name:'青椒',price:15,color:'#3ccf2a',n:9,size:.24},{id:'red',name:'紅椒',price:20,color:'#ff2a14',n:9,size:.2},
  {id:'mushroom',name:'蘑菇',price:20,color:'#f2dcae',n:8,size:.3},{id:'pineapple',name:'鳳梨',price:20,color:'#ffd51f',n:8,size:.32}];
 var TOPS=MEATS.concat(VEG);
+/* 經典配方（對照菜單上的食材說明；醬底不另計，所以不在配料清單裡） */
+var PRESETS={
+  margherita:{name:'經典瑪格麗特',ids:['cheese','basil']},
+  pepperoni:{name:'經典美式臘腸',ids:['cheese','pepperoni']},
+  hawaiian:{name:'夏威夷鮮果',ids:['cheese','ham','pineapple']},
+  baconchicken:{name:'燻香培根雞肉',ids:['cheese','chicken','bacon','onion']},
+  seafood:{name:'漁夫海鮮總匯',ids:['cheese','shrimp','red','onion','olive']},
+  supreme:{name:'總匯超級豪華',ids:['cheese','pepperoni','ham','bacon','mushroom','green','red','onion','olive']},
+  garden:{name:'田園鮮蔬蘑菇',ids:['cheese','tomato','mushroom','green','red','onion','olive']}
+};
+var QUICK=['margherita','hawaiian','supreme','seafood']; /* 面板上顯示的快捷鍵 */
+var NAMES={};BASE.concat(TOPS).forEach(function(t){NAMES[t.id]=t.name});
 var state={crust:null,sel:{}};
+var presetTimer=0;
 /* ---------- UI ---------- */
 var btns={};
 function chip(item,parent,sub,onclick){
@@ -24,6 +37,16 @@ CRUSTS.forEach(function(c){chip(c,document.getElementById('crusts'),c.sub+' · '
 BASE.forEach(function(c){chip(c,document.getElementById('base'),'+',pickTop)});
 MEATS.forEach(function(c){chip(c,document.getElementById('meats'),'+',pickTop)});
 VEG.forEach(function(c){chip(c,document.getElementById('veg'),'+',pickTop)});
+var presetBtns={};
+QUICK.forEach(function(k){
+  var p=PRESETS[k],names=p.ids.map(function(i){return NAMES[i]});
+  var sub=names.slice(0,3).join('、')+(names.length>3?'…共 '+names.length+' 樣':'');
+  var b=document.createElement('button');b.type='button';b.className='chip preset';b.setAttribute('aria-pressed','false');
+  b.innerHTML='<span class="t"><b></b><span class="p"></span></span><span class="tick">已選</span>';
+  b.querySelector('b').textContent=p.name;b.querySelector('.p').textContent=sub;
+  b.onclick=function(){window.pizzaPreset(p.ids)};
+  document.getElementById('presets').appendChild(b);presetBtns[k]=b;
+});
 function refreshUI(){
   CRUSTS.forEach(function(c){btns[c.id].setAttribute('aria-pressed',state.crust===c.id)});
   var all=BASE.concat(TOPS),n=0,sum=0,names=[];
@@ -35,7 +58,28 @@ function refreshUI(){
   document.getElementById('sumSub').textContent=c?(n?names.join('、'):'還沒加配料'):'\u00a0';
   document.getElementById('price').textContent='NT$ '+(c?c.price+sum:0);
   hint.classList.toggle('gone',!!state.crust);
+  var chosen=all.filter(function(t){return state.sel[t.id]});
+  Object.keys(presetBtns).forEach(function(k){
+    var ids=PRESETS[k].ids;
+    var on=!!state.crust&&ids.length===chosen.length&&ids.every(function(i){return state.sel[i]});
+    presetBtns[k].setAttribute('aria-pressed',on);
+  });
+  document.getElementById('toReserve').disabled=!state.crust;
 }
+/* 把目前的披薩整理成一句備註，帶到訂位頁 */
+function orderNote(){
+  var c=CRUSTS.filter(function(x){return x.id===state.crust})[0];if(!c)return '';
+  var names=[],sum=0;
+  BASE.concat(TOPS).forEach(function(t){if(state.sel[t.id]){names.push(t.name);sum+=t.price}});
+  return '客製披薩：'+c.name+(names.length?'｜'+names.join('、'):'')+'（預估 NT$ '+(c.price+sum)+'）';
+}
+document.getElementById('toReserve').onclick=function(){
+  var note=orderNote();if(!note)return;
+  var url='reserve.html';
+  try{sessionStorage.setItem('pizza-order-note',JSON.stringify({note:note,t:Date.now()}))}
+  catch(e){url+='?note='+encodeURIComponent(note)} /* 瀏覽器不給用 sessionStorage 時，改用網址傳遞 */
+  location.href=url;
+};
 function pickCrust(c){
   state.crust=(state.crust===c.id)?null:c.id;
   if(gl)applyCrust();
@@ -48,6 +92,7 @@ function pickTop(t){
   refreshUI();
 }
 document.getElementById('clear').onclick=function(){
+  clearTimeout(presetTimer);
   state.crust=null;
   Object.keys(state.sel).forEach(function(k){if(state.sel[k]){state.sel[k]=false;if(gl)applyTop(k)}});
   if(gl)applyCrust();refreshUI();
@@ -233,12 +278,18 @@ function resize(){
 }
 window.pizzaPreset=function(ids){
   var want={},fresh=!state.crust;ids.forEach(function(i){want[i]=1});
+  clearTimeout(presetTimer); /* 連點不同配方時，只保留最後一次 */
   if(fresh){state.crust=CRUSTS[0].id;if(gl)applyCrust()}
-  function go(){BASE.concat(TOPS).forEach(function(t){var on=!!want[t.id];
+  function go(){if(!state.crust)return;BASE.concat(TOPS).forEach(function(t){var on=!!want[t.id];
     if(!!state.sel[t.id]!==on){state.sel[t.id]=on;if(gl)applyTop(t.id)}});refreshUI()}
   refreshUI();
-  if(fresh)setTimeout(go,700);else go();
+  if(fresh)presetTimer=setTimeout(go,700);else go();
 };
 refreshUI();
 if(window.THREE)init();else document.getElementById('nogl').style.display='grid';
+/* 從菜單頁點「在 3D 工坊試配」進來：builder.html?preset=hawaiian */
+(function(){
+  var k=null;try{k=new URLSearchParams(location.search).get('preset')}catch(e){}
+  if(k&&Object.prototype.hasOwnProperty.call(PRESETS,k))window.pizzaPreset(PRESETS[k].ids);
+})();
 })();
