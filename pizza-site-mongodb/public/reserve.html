@@ -1,0 +1,188 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>線上訂餐</title><meta name="description" content="披薩工坊線上訂餐：內用訂位可選日期、時段、人數與座位區；外帶取餐可選取餐時間，經典口味與 3D 工坊客製披薩都能選數量、一次訂多個，送出後顯示取餐碼。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap"><link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="css/form.css">
+<link rel="stylesheet" href="css/reserve.css">
+<link rel="stylesheet" href="css/takeout.css">
+</head><body>
+<header class="nav"><div class="wrap"><a class="brand" href="index.html">披薩工坊</a><nav class="links" aria-label="主選單"><a href="index.html#signature">招牌</a><a href="menu.html">菜單</a><a href="index.html#gather">聚餐</a><a href="index.html#visit">門市資訊</a><a href="builder.html">3D 披薩工坊</a></nav><a class="btn" href="reserve.html">線上訂餐</a></div></header>
+<main>
+<section class="pagehead" style="padding-bottom:28px"><div class="wrap">
+  <p class="eyebrow fade" id="hdEyebrow">Reservations</p>
+  <div class="modehead">
+    <h1>線上訂餐</h1>
+    <div class="seg" role="tablist" aria-label="訂餐方式">
+      <button type="button" role="tab" id="tabDine" aria-selected="true" aria-controls="panelDine">內用訂位</button>
+      <button type="button" role="tab" id="tabTake" aria-selected="false" aria-controls="panelTake" tabindex="-1">外帶取餐</button>
+    </div>
+  </div>
+  <p class="fade" id="hdLead">依營業時間開放預約：午間 11:30–14:30、晚間 17:30–21:30，週一公休。</p>
+</div></section>
+<section style="padding-top:0"><div class="wrap">
+  <p class="warn noprint" id="dbwarn" hidden>線上訂餐目前無法使用。請來電 (02) 2345-6789。</p>
+  <p class="notice noprint" id="wake" role="status" hidden></p>
+
+  <div id="panelDine" class="fade" role="tabpanel" aria-labelledby="tabDine">
+  <div id="book">
+  <form id="form" class="rgrid noprint" novalidate>
+    <div class="rcol">
+      <fieldset class="rcard"><legend>1. 用餐條件</legend>
+        <div class="fl">日期 <span class="req">必選</span></div>
+        <div class="cal" id="cal"></div>
+        <p class="hint" id="dateHint">週一公休，無法選擇。可預約未來 90 天內的日期。</p>
+        <div class="fl">時段 <span class="req">必選</span></div>
+        <div class="grid" id="slots" style="max-width:420px"></div>
+        <div class="times" id="times" role="group" aria-label="用餐時間"></div>
+        <div class="fl">用餐人數</div>
+        <div class="grid" id="kinds" style="max-width:520px"></div>
+        <div class="stepper"><button class="step" type="button" id="pMinus" aria-label="減少人數">−</button><output id="pVal" class="sval">2</output><span>位</span><button class="step" type="button" id="pPlus" aria-label="增加人數">+</button><span class="hint" id="pHint"></span></div>
+      </fieldset>
+
+      <fieldset class="rcard"><legend>2. 座位偏好與備註</legend>
+        <div class="fl">座位區</div>
+        <div class="grid seats" id="seats"></div>
+        <div class="fl">貼心需求</div>
+        <div class="needs">
+          <div class="need"><button class="chip" type="button" id="childBtn" aria-pressed="false"><span class="t"><b>兒童座椅</b></span><span class="tick">已選</span></button>
+            <div class="stepper small" id="childStep" hidden><button class="step" type="button" id="cMinus" aria-label="減少兒童座椅">−</button><output id="cVal" class="sval">1</output><span>張</span><button class="step" type="button" id="cPlus" aria-label="增加兒童座椅">+</button></div></div>
+          <div class="need"><button class="chip" type="button" id="bdayBtn" aria-pressed="false"><span class="t"><b>慶生需求</b></span><span class="tick">已選</span></button></div>
+          <div class="need"><span class="nl">餐具數量</span>
+            <div class="stepper small"><button class="step" type="button" id="uMinus" aria-label="減少餐具數量">−</button><output id="uVal" class="sval">2</output><span>套</span><button class="step" type="button" id="uPlus" aria-label="增加餐具數量">+</button></div></div>
+        </div>
+        <label class="fl" for="notes">過敏原、飲食禁忌或其他備註 <span class="opt">選填</span></label>
+        <textarea id="notes" rows="3" maxlength="300" placeholder="例如：對蝦類過敏、需要嬰兒車停放位置"></textarea>
+      </fieldset>
+
+      <fieldset class="rcard"><legend>3. 聯絡資訊</legend>
+        <div class="two">
+          <div><label class="fl" for="name">姓名 <span class="req">必填</span></label><input id="name" type="text" maxlength="30" autocomplete="name" placeholder="訂位人姓名"><p class="err" id="nameErr" hidden>請填寫姓名。</p></div>
+          <div><label class="fl" for="phone">手機號碼 <span class="req">必填</span></label><input id="phone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="0912-345-678"><p class="err" id="phoneErr" hidden>請填寫 09 開頭的 10 碼手機號碼。</p></div>
+        </div>
+      </fieldset>
+    </div>
+
+    <aside class="rsum" aria-label="訂位摘要">
+      <h2>訂位摘要</h2>
+      <dl id="sumList"></dl>
+      <p class="err" id="formErr" role="alert" hidden></p>
+      <button class="btn" id="submit" type="submit" style="width:100%;justify-content:center">送出訂位</button>
+      <p class="hint" style="margin-top:12px">送出後會顯示訂位代號，請截圖或記下。如需更改，請來電 (02) 2345-6789。</p>
+    </aside>
+  </form>
+
+  <div id="done" class="rcard done" hidden tabindex="-1">
+    <p class="eyebrow">訂位成功</p><h2>我們為您保留了位子</h2>
+    <div class="code" id="doneCode" aria-label="訂位代號"></div>
+    <dl id="doneList"></dl>
+    <p class="hint">請記下訂位代號。要取消可用本頁下方的「查詢／取消訂位」；要更改請來電 (02) 2345-6789。</p>
+    <p class="print-only">披薩工坊 Pizzeria｜(02) 2345-6789｜週二至週日 11:30–14:30、17:30–21:30（週一公休）｜請於訂位時間準時到店，如需更改請提前來電。</p>
+    <div class="actions" style="margin-top:20px"><button class="btn" type="button" id="copyCode">複製訂位代號</button><button class="btn ghost" type="button" id="printBtn">列印／存成 PDF</button><span id="copyMsg" class="sr" role="status"></span></div>
+    <div class="actions" style="margin-top:12px"><button class="btn ghost" type="button" id="again">再訂一筆</button><a class="btn ghost" href="index.html">回首頁</a><a class="btn ghost" href="builder.html">試試 3D 披薩工坊</a></div>
+  </div>
+  <div id="mine" class="rcard noprint" hidden style="margin-top:20px"><h2 style="font-size:20px;margin-bottom:12px">我的訂位</h2><div id="mineList"></div></div>
+  <div id="lookup" class="rcard lookup noprint" style="margin-top:20px">
+    <h2 style="font-size:20px;margin-bottom:6px">查詢／取消訂位</h2>
+    <p class="hint" style="margin:0 0 4px">換了手機或電腦也能查。輸入訂位代號與訂位時留的手機號碼。</p>
+    <form id="lookupForm" class="two" novalidate>
+      <div><label class="fl" for="lkCode">訂位代號</label><input id="lkCode" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 K7M2QX"></div>
+      <div><label class="fl" for="lkPhone">手機號碼</label><input id="lkPhone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="0912-345-678"></div>
+      <div class="lkrow"><button class="btn" id="lkBtn" type="submit">查詢訂位</button></div>
+    </form>
+    <p class="err" id="lkMsg" role="status" hidden></p>
+    <div id="lkResult" class="lkres" hidden></div>
+  </div>
+  </div>
+  </div>
+
+  <div id="panelTake" class="fade" role="tabpanel" aria-labelledby="tabTake" hidden>
+  <div id="tOrder">
+  <form id="tForm" class="rgrid noprint" novalidate>
+    <div class="rcol">
+      <fieldset class="rcard"><legend>1. 取餐時間</legend>
+        <label class="fl" for="tDate">取餐日期 <span class="req">必填</span></label>
+        <input id="tDate" type="date" required>
+        <p class="hint" id="tDateHint">可預約今天起 14 天內，週一公休。</p>
+        <p class="err" id="tDateErr" hidden></p>
+        <div class="fl">取餐時間 <span class="req">必選</span></div>
+        <div id="tTimes"></div>
+        <p class="err" id="tTimeErr" hidden>請選擇取餐時間。</p>
+      </fieldset>
+
+      <fieldset class="rcard"><legend>2. 選擇披薩與數量</legend>
+        <h3 class="sub">經典口味</h3>
+        <div class="classics" id="tClassics" role="group" aria-label="經典口味與數量"></div>
+        <h3 class="sub">3D 工坊客製披薩</h3>
+        <p class="hint" id="tCustomEmpty" style="margin:0">尚未帶入 3D 配方，可選經典口味或前往工坊。</p>
+        <div class="customs" id="tCustoms" aria-live="polite"></div>
+        <div class="actions cz-add" id="tCustomActions">
+          <a class="btn ghost" id="tToBuilder" href="builder.html?from=takeout">前往 3D 工坊客製</a>
+          <button class="btn ghost" type="button" id="tClear" hidden>清除 3D 配方</button>
+        </div>
+        <p class="err" id="tPizzaErr" hidden></p>
+        <label class="fl" for="tNote">整單備註 <span class="opt">選填，最多 240 字</span></label>
+        <textarea id="tNote" rows="3" maxlength="240" placeholder="例如：餅皮烤焦一點、去黑橄欖、起司加量、切 8 片"></textarea>
+        <p class="hint"><span id="tNoteCount">0</span> / 240</p>
+      </fieldset>
+
+      <fieldset class="rcard"><legend>3. 取餐人</legend>
+        <div class="two">
+          <div><label class="fl" for="tName">姓名 <span class="req">必填</span></label><input id="tName" type="text" maxlength="30" autocomplete="name" placeholder="取餐人姓名"><p class="err" id="tNameErr" hidden>請填寫姓名。</p></div>
+          <div><label class="fl" for="tPhone">電話 <span class="req">必填</span></label><input id="tPhone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="0912-345-678"><p class="err" id="tPhoneErr" hidden>請填寫 09 開頭的 10 碼手機號碼。</p></div>
+        </div>
+      </fieldset>
+    </div>
+
+    <aside class="rsum" aria-label="外帶摘要">
+      <h2>外帶摘要</h2>
+      <dl id="tSum"></dl>
+      <ul class="items" id="tItems"></ul>
+      <p class="err" id="tFormErr" role="alert" hidden></p>
+      <button class="btn" id="tSubmit" type="submit" style="width:100%;justify-content:center">送出外帶訂單</button>
+      <p class="hint" style="margin-top:12px">送出後會顯示取餐碼，請截圖或記下。金額為預估，以店內結帳為準。如需更改請來電 (02) 2345-6789。</p>
+    </aside>
+  </form>
+
+  <div id="tDone" class="rcard done tk" hidden tabindex="-1">
+    <p class="eyebrow">外帶取餐憑證</p><h2>訂單已收到，我們開始準備了</h2>
+    <div class="code" id="tDoneCode" aria-label="取餐碼"></div>
+    <dl id="tDoneList"></dl>
+    <ul class="items" id="tDoneItems"></ul>
+    <p class="hint">到店時請出示取餐碼或報上電話。要更改請來電 (02) 2345-6789。</p>
+    <p class="print-only">披薩工坊 Pizzeria｜(02) 2345-6789｜週二至週日 11:30–14:30、17:30–21:30（週一公休）｜請依取餐時間到店，並出示本憑證或報取餐碼。</p>
+    <div class="actions" style="margin-top:20px"><button class="btn" type="button" id="tCopy">複製取餐碼</button><button class="btn ghost" type="button" id="tPrint">列印憑證</button><span id="tCopyMsg" class="sr" role="status"></span></div>
+    <div class="actions" style="margin-top:12px"><button class="btn ghost" type="button" id="tAgain">再訂一筆</button><a class="btn ghost" href="index.html">回首頁</a></div>
+  </div>
+
+  <div id="tLookup" class="rcard lookup noprint" style="margin-top:20px">
+    <h2 style="font-size:20px;margin-bottom:6px">查詢外帶訂單</h2>
+    <p class="hint" style="margin:0 0 4px">輸入取餐碼與下單時留的電話，可以再看一次訂單內容。</p>
+    <form id="tLookupForm" class="two" novalidate>
+      <div><label class="fl" for="tLkCode">取餐碼</label><input id="tLkCode" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 TK-K7M2"></div>
+      <div><label class="fl" for="tLkPhone">電話</label><input id="tLkPhone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="0912-345-678"></div>
+      <div class="lkrow"><button class="btn" id="tLkBtn" type="submit">查詢訂單</button></div>
+    </form>
+    <p class="err" id="tLkMsg" role="status" hidden></p>
+    <div id="tLkResult" class="lkres" hidden></div>
+  </div>
+  </div>
+  </div>
+
+</div></section>
+</main>
+
+<footer id="visit" class="foot"><div class="wrap" style="padding-block:clamp(48px,8vw,88px)">
+  <h2>聞香而來，期待與您相遇</h2>
+  <div class="info">
+    <div><h3>營業時間</h3><p>週二至週日<br>11:30 - 14:30 ｜ 17:30 - 21:30<br>（週一公休）</p></div>
+    <div><h3>店鋪地址</h3><p>台北市信義區OO路OO號<br>（捷運OO站3號出口步行5分鐘）</p></div>
+    <div><h3>聯絡電話</h3><p>(02) 2345-6789</p></div>
+    <div><h3>社群連結</h3><p>Instagram / Facebook<br>@Pizzeria_BrandName</p></div>
+  </div>
+  <p class="copy">披薩工坊 Pizzeria ｜ 現點現擀、現烤出爐</p>
+</div></footer>
+<script defer src="config.js"></script>
+<script defer src="js/reserve.js"></script>
+<script defer src="js/cart-store.js"></script>
+<script defer src="js/takeout.js"></script>
+<script defer src="js/mode.js"></script>
+</body></html>

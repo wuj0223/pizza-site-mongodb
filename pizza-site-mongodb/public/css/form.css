@@ -1,0 +1,88 @@
+/* ==========================================================
+   表單共用樣式：線上訂餐頁的「內用訂位」與「外帶取餐」兩個面板都用這一份。
+   （全站共用的導覽列、按鈕、.chip、.grid 在 styles.css；各面板專屬的樣式在 reserve.css、takeout.css）
+   ========================================================== */
+
+/* ---------- 提示條 ---------- */
+.warn{background:rgba(255,80,40,.14);border:1px solid rgba(255,120,80,.5);border-radius:10px;padding:12px 16px;margin:0 0 20px}
+.notice{background:rgba(255,138,61,.12);border:1px solid rgba(255,138,61,.45);border-radius:10px;padding:12px 16px;margin:0 0 20px}
+.notice a{color:var(--ember)}
+.print-only{display:none}
+
+/* ---------- 版面：左欄表單 + 右欄摘要 ---------- */
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.rcol{display:flex;flex-direction:column;gap:20px;min-width:0}
+.rcard{margin:0;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:22px 20px 24px;min-width:0}
+.rcard legend{font-family:var(--font-display);font-weight:900;font-size:20px;padding:0 8px;margin-left:-8px}
+.rsum{position:sticky;top:calc(80px + env(safe-area-inset-top,0px));border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:22px 20px}
+.rsum h2{font-size:20px;margin-bottom:12px}
+.rsum dd.empty{color:#8f7767}
+
+/* ---------- 欄位 ---------- */
+.fl{display:block;font-weight:700;margin:20px 0 8px}
+.rcard legend+.fl{margin-top:8px}
+.req{font-size:12px;color:var(--ember);font-weight:700;margin-left:6px}
+.opt{font-size:12px;color:var(--dim);font-weight:400;margin-left:6px}
+.hint{color:var(--dim);font-size:13px;margin:8px 0 0;line-height:1.5}
+.err{color:#ff9a86;font-size:13px;margin:6px 0 0}
+input[type=text],input[type=tel],input[type=date],textarea{width:100%;min-height:48px;padding:12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,200,150,.06);color:var(--cream);font:inherit}
+input[type=date]{max-width:260px;color-scheme:dark}
+input::placeholder,textarea::placeholder{color:#8f7767}
+input:focus-visible,textarea:focus-visible{outline:2px solid var(--ember);outline-offset:1px}
+input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:#ff7a62}
+textarea{resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two .fl{margin-top:8px}
+
+/* ---------- 選項鈕、時間格、加減鈕 ---------- */
+.rcard .chip{min-height:48px}
+.rcard .chip .tick{display:none}
+.rcard .chip[aria-pressed="true"] .tick{display:inline}
+.rcard .chip:disabled{opacity:.38}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.times .chip{justify-content:center;font-variant-numeric:tabular-nums}
+.stepper{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.stepper.small{margin-top:8px}
+.step{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--cream);font:700 22px var(--font-body);cursor:pointer;line-height:1}
+.step:hover:not(:disabled){border-color:var(--ember)}
+.step:disabled{opacity:.35;cursor:not-allowed}
+.sval{min-width:2ch;text-align:center;font-family:var(--font-display);font-weight:900;font-size:28px;font-variant-numeric:tabular-nums}
+
+/* ---------- 摘要與完成後的憑證卡 ---------- */
+dl{margin:0}
+dt{color:var(--dim);font-size:14px}
+dd{margin:0;overflow-wrap:anywhere}
+.rsum dl,.done dl,.lkres dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin-bottom:16px}
+.done{max-width:640px;margin:0 auto;text-align:center}
+.done dl{text-align:left;margin:20px auto;max-width:460px}
+.done .actions{justify-content:center}
+.done .btn{min-height:44px}
+.code{font-family:var(--font-display);font-weight:900;font-size:clamp(34px,8vw,56px);letter-spacing:.16em;color:var(--ember);margin:8px 0 4px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(80,200,120,.18);color:#8fe3ad}
+
+/* ---------- 查詢訂位／訂單 ---------- */
+.lookup .two{align-items:end}
+.lkrow{grid-column:1/-1}
+.lkres{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.lkres dl{margin:0 0 8px}
+.lkhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px;font-family:var(--font-display);font-size:20px}
+
+/* ---------- 手機與平板 ---------- */
+@media (max-width:900px){.rgrid{grid-template-columns:minmax(0,1fr)}.rsum{position:static}}
+@media (max-width:560px){.two{grid-template-columns:1fr}.rcard{padding:20px 16px 22px}}
+
+/* ---------- 列印：只印完成後的憑證卡（內用訂位憑證、外帶取餐憑證共用） ---------- */
+@media print{
+  :root{--coal:#fff;--cream:#1a1a1a;--dim:#555;--ember:#b3470a;--line:#bbb;--card:#fff;--panel:#fff;padding:0}
+  body{background:#fff!important;background-image:none!important;color:#1a1a1a;font-size:14px}
+  body::before{display:none}
+  .nav,.foot,.pagehead,.noprint,.actions,.hint{display:none!important}
+  section{padding:0!important}
+  main{padding:0}
+  .done{display:block;border:2px solid #1a1a1a;border-radius:12px;background:#fff!important;max-width:560px;margin:24px auto;padding:28px;box-shadow:none;page-break-inside:avoid;break-inside:avoid}
+  .done[hidden]{display:none!important}
+  .done .code{color:#b3470a;letter-spacing:.22em}
+  .done dl{max-width:none}
+  .done .print-only{display:block;color:#555;font-size:12px;margin:16px 0 0;border-top:1px solid #bbb;padding-top:12px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

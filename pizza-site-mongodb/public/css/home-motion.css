@@ -1,0 +1,73 @@
+/* ==========================================================
+   首頁開場動畫：雙門滾動拉開（GSAP + ScrollTrigger）
+   只給 index.html 用。動畫邏輯在 home-motion.js。
+
+   重要：預設完全不顯示。只有 <html class="oven-on"> 時才會啟用，
+   這個 class 由 index.html 的小腳本加上、home-motion.js 確認 GSAP 載入成功後保留。
+   這樣即使 CDN 失敗或使用者關閉 JavaScript，網站也不會被門擋住。
+   ========================================================== */
+
+#oven-doors,
+#oven-scroll-spacer{display:none}
+
+/* ---------- 滾動觸發區塊：給 ScrollTrigger 量進度用，本身看不見 ---------- */
+html.oven-on #oven-scroll-spacer{display:block;height:100vh;height:100svh}
+
+/* ---------- 頂層：固定在整個畫面上方，蓋住主頁 ---------- */
+html.oven-on #oven-doors{
+  display:block;position:fixed;inset:0;z-index:9999;overflow:hidden;
+  pointer-events:none;           /* 容器本身不擋點擊；只有門和略過鈕會接收 */
+}
+
+/* 兩片門：各佔 50vw、滿版高。多出 1px 重疊在中線，避免出現亮縫 */
+.oven-door{
+  position:absolute;top:0;height:100%;width:calc(50% + 1px);
+  object-fit:cover;
+  pointer-events:auto;user-select:none;-webkit-user-drag:none;will-change:transform;
+}
+/* 門圖：左門是滿版不透明的特寫；右門是透明底 PNG（門閂橫桿伸出門板左緣，左側有一段透明）。
+   右門的盒子往左多延伸一個 --gap（= 透明那段在畫面上的寬度），讓門板邊緣剛好貼在中線，
+   門閂橫桿就會搭在左門的扣環上。--gap 隨圖片放大倍率改變：圖寬 483px、透明段 78px，
+   放大倍率 = max(半螢幕寬 / (483-78), 螢幕高 / 440)，所以 --gap = 78 × 倍率。 */
+#oven-doors{--gap:max(9.63vw,17.73vh)}
+@supports (height:1dvh){#oven-doors{--gap:max(9.63vw,17.73dvh)}}
+.oven-door--left{left:0;object-position:right center;   /* 緊貼中線：保留靠縫的那一側 */
+  background:linear-gradient(90deg,#050202,#1b0806)}
+.oven-door--right{right:0;width:calc(50% + var(--gap) + 1px);object-position:left center}
+
+/* 門縫裡透出的爐火光，隨門打開慢慢消失 */
+.oven-glow{
+  position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 42% 62% at 50% 50%,rgba(255,138,61,.6),rgba(255,90,20,.2) 45%,transparent 72%);
+}
+
+/* ---------- 中間提示字 ---------- */
+.oven-hint{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;margin:0;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:12px 24px 8px;border-radius:999px;pointer-events:none;white-space:nowrap;
+  background:rgba(8,3,2,.62);border:1px solid var(--line);backdrop-filter:blur(3px);
+  font-family:var(--font-display);font-weight:900;font-size:clamp(17px,2.4vw,26px);letter-spacing:.12em;
+  color:var(--cream);text-shadow:0 2px 14px #000;
+}
+.oven-hint span{color:var(--ember);font-size:1.1em;line-height:1;animation:oven-bob 1.6s ease-in-out infinite}
+@keyframes oven-bob{0%,100%{transform:translateY(-2px)}50%{transform:translateY(4px)}}
+
+/* ---------- 右下角：略過開場 ---------- */
+.oven-skip{
+  position:absolute;z-index:3;pointer-events:auto;cursor:pointer;
+  right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));
+  min-height:44px;padding:8px 18px;border-radius:999px;
+  background:rgba(8,3,2,.6);color:var(--dim);border:1px solid var(--line);
+  font:500 14px var(--font-body);letter-spacing:.04em;transition:color .2s,border-color .2s;
+}
+.oven-skip:hover{color:var(--cream);border-color:var(--ember)}
+
+/* ---------- 開完之後：整層隱藏，且不擋任何點擊 ---------- */
+#oven-doors.is-done{opacity:0;visibility:hidden;pointer-events:none}
+#oven-doors.is-done *{pointer-events:none}
+
+/* ---------- 使用者開啟「減少動態」：不顯示開場，主頁直接呈現 ---------- */
+@media (prefers-reduced-motion:reduce){
+  #oven-doors,#oven-scroll-spacer{display:none!important}
+}
