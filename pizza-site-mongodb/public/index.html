@@ -3,11 +3,11 @@
 <meta name="description" content="披薩工坊餐廳官網：高溫窯烤 400°C 的柴燒拿坡里披薩，介紹主廚、招牌瑪格麗特、六款經典披薩菜單與價格、聚餐故事、營業時間與聯絡方式。另有獨立頁面的 3D 客製披薩工坊與圖片菜單。深棕紅到黑的烤爐風格，手機與桌機皆可瀏覽。">
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/home-motion.css">
-<link rel="preload" as="image" href="oven-door-left.png">
-<link rel="preload" as="image" href="oven-door-right.png">
+<link rel="preload" as="image" href="img/oven-door-left.png">
+<link rel="preload" as="image" href="img/oven-door-right.png">
 <script>
 /* 開場動畫的保險：先啟用；若 6 秒內 GSAP 沒有準備好（例如 CDN 連不上），就自動關掉，不讓門擋住網站 */
 (function(){var r=document.documentElement;
@@ -19,8 +19,8 @@ setTimeout(function(){if(!window.__ovenReady)r.classList.remove('oven-on')},6000
 <!-- 頂層：烤箱雙門（固定在畫面上，蓋住下面的主頁） -->
 <div id="oven-doors">
   <div class="oven-glow" aria-hidden="true"></div>
-  <img class="oven-door oven-door--left" src="oven-door-left.png" alt="" width="1000" height="1500" decoding="async" draggable="false">
-  <img class="oven-door oven-door--right" src="oven-door-right.png" alt="" width="1000" height="1500" decoding="async" draggable="false">
+  <img class="oven-door oven-door--left" src="img/oven-door-left.png" alt="" width="1000" height="1500" decoding="async" draggable="false">
+  <img class="oven-door oven-door--right" src="img/oven-door-right.png" alt="" width="1000" height="1500" decoding="async" draggable="false">
   <p class="oven-hint">向下滾動，開啟窯爐<span aria-hidden="true">↓</span></p>
   <button type="button" class="oven-skip" id="oven-skip">略過開場 ↓</button>
 </div>

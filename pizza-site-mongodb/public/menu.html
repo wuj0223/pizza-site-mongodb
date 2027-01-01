@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>披薩工坊菜單</title><meta name="description" content="披薩工坊完整菜單圖片：主打招牌經典瑪格麗特 NT$ 290，六款經典現烤披薩（臘腸、夏威夷、培根雞肉、海鮮總匯、總匯超級豪華、田園鮮蔬蘑菇）與客製化價目表。點圖可開啟原尺寸。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap"><link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap"><link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/menu.css">
 </head><body>
 <header class="nav"><div class="wrap"><a class="brand" href="index.html">披薩工坊</a><nav class="links" aria-label="主選單"><a href="index.html#signature">招牌</a><a href="menu.html" aria-current="page">菜單</a><a href="index.html#gather">聚餐</a><a href="index.html#visit">門市資訊</a><a href="builder.html">3D 披薩工坊</a></nav><a class="btn" href="reserve.html">線上訂餐</a></div></header>
@@ -8,52 +8,10 @@
   <p class="eyebrow">Classic Wood-Fired Pizzas</p><h1>披薩工坊菜單</h1><p>高溫窯烤 400°C 的職人堅持，現點現擀、現烤出爐。</p>
 </div></section>
 
-<section class="picks"><div class="wrap">
+<section class="picks"><div class="wrap" id="menuApp">
   <h2 class="sr">挑選口味</h2>
-  <div class="filters" role="group" aria-label="口味分類">
-    <button class="ftab" type="button" data-filter="all" aria-pressed="true">全部</button>
-    <button class="ftab" type="button" data-filter="classic" aria-pressed="false">經典人氣</button>
-    <button class="ftab" type="button" data-filter="meat" aria-pressed="false">肉類／海鮮</button>
-    <button class="ftab" type="button" data-filter="veg" aria-pressed="false">鮮蔬</button>
-  </div>
-  <p class="mcount" id="menuCount" role="status">顯示 7 款</p>
-  <div class="dishes">
-    <article class="dish" data-cat="classic veg" id="dish-margherita">
-      <div class="dhead"><h3>經典瑪格麗特 <small>Margherita</small></h3><span class="pr">NT$ 290</span></div>
-      <span class="badge">主打招牌</span><p>聖馬札諾番茄紅醬、水牛乳莫札瑞拉起司，出爐前撒上初摘鮮羅勒與初榨橄欖油。外脆內軟、豹斑焦香。</p>
-      <div class="actions"><a class="btn ghost" href="builder.html?preset=margherita">在 3D 工坊試配</a><a class="btn ghost" href="reserve.html">前往訂位</a></div>
-    </article>
-    <article class="dish" data-cat="classic meat" id="dish-pepperoni">
-      <div class="dhead"><h3>經典美式臘腸 <small>Pepperoni</small></h3><span class="pr">NT$ 330</span></div>
-      <p>香濃番茄紅醬、雙倍莫札瑞拉起司、微辣美式臘腸片。酥脆焦香，最受歡迎的經典款。</p>
-      <div class="actions"><a class="btn ghost" href="builder.html?preset=pepperoni">在 3D 工坊試配</a><a class="btn ghost" href="reserve.html">前往訂位</a></div>
-    </article>
-    <article class="dish" data-cat="classic meat" id="dish-hawaiian">
-      <div class="dhead"><h3>夏威夷鮮果 <small>Hawaiian</small></h3><span class="pr">NT$ 320</span></div>
-      <p>經典番茄紅醬、起司、厚切火腿、鮮甜鳳梨塊。酸甜爽口，大人小孩都愛。</p>
-      <div class="actions"><a class="btn ghost" href="builder.html?preset=hawaiian">在 3D 工坊試配</a><a class="btn ghost" href="reserve.html">前往訂位</a></div>
-    </article>
-    <article class="dish" data-cat="meat" id="dish-baconchicken">
-      <div class="dhead"><h3>燻香培根雞肉 <small>Bacon &amp; Chicken</small></h3><span class="pr">NT$ 360</span></div>
-      <p>番茄紅醬、起司、嫩烤雞肉塊、香脆培根、紫洋蔥。口感豐富、香氣十足。</p>
-      <div class="actions"><a class="btn ghost" href="builder.html?preset=baconchicken">在 3D 工坊試配</a><a class="btn ghost" href="reserve.html">前往訂位</a></div>
-    </article>
-    <article class="dish" data-cat="meat" id="dish-seafood">
-      <div class="dhead"><h3>漁夫海鮮總匯 <small>Seafood</small></h3><span class="pr">NT$ 380</span></div>
-      <p>番茄紅醬、起司、彈牙蝦仁、紅椒、洋蔥、黑橄欖。滿滿海味與清甜蔬菜的完美平衡。</p>
-      <div class="actions"><a class="btn ghost" href="builder.html?preset=seafood">在 3D 工坊試配</a><a class="btn ghost" href="reserve.html">前往訂位</a></div>
-    </article>
-    <article class="dish" data-cat="classic meat" id="dish-supreme">
-      <div class="dhead"><h3>總匯超級豪華 <small>Supreme</small></h3><span class="pr">NT$ 390</span></div>
-      <p>臘腸、火腿、培根、蘑菇、青椒、紅椒、洋蔥、黑橄欖。經典配料一次滿足。</p>
-      <div class="actions"><a class="btn ghost" href="builder.html?preset=supreme">在 3D 工坊試配</a><a class="btn ghost" href="reserve.html">前往訂位</a></div>
-    </article>
-    <article class="dish" data-cat="veg" id="dish-garden">
-      <div class="dhead"><h3>田園鮮蔬蘑菇 <small>Garden Veggie</small></h3><span class="pr">NT$ 300</span></div>
-      <p>番茄紅醬、起司、新鮮番茄片、蘑菇、青椒、紅椒、洋蔥、黑橄欖。清爽無負擔的柴燒蔬食選擇。</p>
-      <div class="actions"><a class="btn ghost" href="builder.html?preset=garden">在 3D 工坊試配</a><a class="btn ghost" href="reserve.html">前往訂位</a></div>
-    </article>
-  </div>
+  <p class="mcount" role="status">菜單載入中…</p>
+  <noscript><p class="mfail">這個頁面需要 JavaScript 才能顯示菜單。請改看下方的完整菜單圖片。</p></noscript>
 </div></section>
 
 <section class="fullmenu"><div class="wrap">
@@ -73,5 +31,6 @@
   </div>
   <p class="copy">披薩工坊 Pizzeria ｜ 現點現擀、現烤出爐</p>
 </div></footer>
+<script defer src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
 <script defer src="js/menu.js"></script>
 </body></html>

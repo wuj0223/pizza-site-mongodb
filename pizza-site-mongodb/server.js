@@ -1,16 +1,18 @@
 'use strict';
 /**
- * 披薩工坊：靜態網站 + 內用訂位 API + 外帶取餐 API（MongoDB）
- * 只用到 Node 內建模組和官方 mongodb 套件。
+ * 披薩工坊：Express 伺服器（靜態網站 + 菜單 API + 內用訂位 API + 外帶取餐 API）＋ MongoDB
  *
  *   models/Reservation.js   內用訂位（Collection: reservations）
  *   models/TakeoutOrder.js  外帶取餐（Collection: takeout_orders），兩張表互不相通
+ *   models/MenuItem.js      菜單（Collection: menu_items），菜單頁與外帶計價都讀這張表
+ *   routes/reservations.js  /api/reservations
  *   routes/takeout.js       /api/takeout-orders（購物車式訂單：多個品項、各自數量）
+ *   routes/menu.js          /api/menu
  *   lib/util.js             共用小工具
  */
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const express = require('express');
 const { MongoClient } = require('mongodb');
 
 // 讀取 .env（不需要額外套件）
@@ -21,21 +23,19 @@ try {
   });
 } catch (e) { /* 沒有 .env 就用環境變數 */ }
 
-const { str, send, readJson, limited, normPhone, PHONE_RE } = require('./lib/util');
+const { asyncH } = require('./lib/util');
 const Reservation = require('./models/Reservation');
 const TakeoutOrder = require('./models/TakeoutOrder');
+const MenuItem = require('./models/MenuItem');
+const reservationRoutes = require('./routes/reservations');
 const takeoutRoutes = require('./routes/takeout');
+const menuRoutes = require('./routes/menu');
 
 const PORT = Number(process.env.PORT) || 3000;
 const MONGODB_URI = process.env.MONGODB_URI;
 const DB_NAME = process.env.DB_NAME || 'pizza';
 const PUBLIC_DIR = path.join(__dirname, 'public');
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8',
-};
+const MENU_TTL = 30 * 1000; // 菜單在記憶體裡快取 30 秒：改了資料庫，最慢 30 秒後菜單頁與外帶計價都會跟上
 
 async function main() {
   if (!MONGODB_URI) { console.error('請先設定 MONGODB_URI（見 README.md）'); process.exit(1); }
@@ -44,89 +44,88 @@ async function main() {
   const db = client.db(DB_NAME);
   const resCol = Reservation.collection(db);     // reservations：內用訂位
   const takeCol = TakeoutOrder.collection(db);   // takeout_orders：外帶取餐
+  const menuCol = MenuItem.collection(db);       // menu_items：菜單
   await Reservation.ensureIndexes(resCol);
   await TakeoutOrder.ensureIndexes(takeCol);
-  const takeout = takeoutRoutes(takeCol);
+  await MenuItem.ensureIndexes(menuCol);
+  if (await MenuItem.seedIfEmpty(menuCol)) console.log('menu_items 是空的，已建立預設菜單（七款）');
 
-  async function api(req, res, pathname, url) {
-    // 外帶取餐：獨立路由，只碰 takeout_orders
-    if (pathname === '/api/takeout-orders') return takeout(req, res, url);
-
-    // 以下是內用訂位與健康檢查
-    if (req.method !== 'POST' && !(req.method === 'GET' && pathname === '/api/health')) return send(res, 405, { ok: false, error: 'method_not_allowed' });
-    // 健康檢查：只回傳狀態，不查資料庫（供前端喚醒 Render 免費方案用）
-    if (pathname === '/api/health') return send(res, 200, { ok: true, status: 'awake' }, { 'Cache-Control': 'no-store' });
-    if (limited(req.socket.remoteAddress || '')) return send(res, 429, { ok: false, error: 'too_many_requests' });
-    let body;
-    try { body = await readJson(req); } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
-    if (pathname === '/api/reservations') {
-      // 白名單：validate 只挑出內用訂位的欄位，builderConfig、customPizzaNote 之類的多餘欄位都不會寫入
-      const r = Reservation.validate(body);
-      if (r.error) return send(res, 400, { ok: false, error: r.error });
-      try { await resCol.insertOne(r.doc); } catch (e) {
-        if (e && e.code === 11000) return send(res, 200, { ok: true, duplicate: true }); // 同代號重送
-        throw e;
-      }
-      return send(res, 200, { ok: true });
+  /** 目前的菜單（30 秒快取）。資料庫讀不到時退回預設七款，網站不會因此壞掉 */
+  let menuCache = null;
+  async function getMenu() {
+    if (menuCache && Date.now() - menuCache.at < MENU_TTL) return menuCache;
+    let items, source = 'db';
+    try { items = await MenuItem.listPublic(menuCol); } catch (e) {
+      console.error('讀取菜單失敗，改用預設菜單：', e.message);
+      items = MenuItem.seed(); source = 'fallback';
     }
-    if (pathname === '/api/reservations/lookup') {
-      // 用「訂位代號 + 手機號碼」查詢自己的訂位；兩者都要相符才回傳，且不回傳手機號碼與資料庫內部欄位
-      const code = str(body && body.code, 6).toUpperCase(), phone = normPhone(body && body.phone);
-      if (!/^[A-Z2-9]{6}$/.test(code) || !PHONE_RE.test(phone)) return send(res, 400, { ok: false, error: 'bad_request' });
-      const r = await resCol.findOne({ code, phone }, { projection: { _id: 0, phone: 0, createdAt: 0, cancelledAt: 0 } });
-      return r ? send(res, 200, { ok: true, reservation: r }) : send(res, 404, { ok: false, error: 'not_found' });
-    }
-    if (pathname === '/api/reservations/cancel') {
-      const code = str(body && body.code, 6).toUpperCase(), phone = normPhone(body && body.phone);
-      if (!code || !phone) return send(res, 400, { ok: false, error: 'bad_request' });
-      const r = await resCol.updateOne({ code, phone }, { $set: { status: 'cancelled', cancelledAt: new Date() } });
-      return send(res, r.matchedCount ? 200 : 404, r.matchedCount ? { ok: true } : { ok: false, error: 'not_found' });
-    }
-    return send(res, 404, { ok: false, error: 'not_found' });
+    TakeoutOrder.setMenu(items); // 外帶訂單的經典口味計價跟著菜單走
+    menuCache = { at: Date.now(), items, source };
+    return menuCache;
   }
+  await getMenu();
+
+  const catalogFile = path.join(PUBLIC_DIR, 'catalog.json');
+  const baseCatalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
+
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1); // Render 在前面有一層代理；這樣 req.ip 才是真正的使用者 IP（速率限制用）
+  app.use((req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); next(); });
+
+  // ---- API ----
+  app.get('/api/health', (req, res) => {
+    // 健康檢查：只回傳狀態，不查資料庫（供前端喚醒 Render 免費方案用）
+    res.set('Cache-Control', 'no-store').json({ ok: true, status: 'awake' });
+  });
+  app.use('/api', express.json({ limit: '20kb' }));
+  app.use('/api/menu', menuRoutes(getMenu));
+  app.use('/api/reservations', reservationRoutes(resCol));
+  app.use('/api/takeout-orders', takeoutRoutes(takeCol, getMenu));
+  app.use('/api', (req, res) => res.status(404).json({ ok: false, error: 'not_found' }));
+
+  // ---- 網頁 ----
+  // catalog.json：餅皮與配料用檔案裡的，經典口味的名稱與價格換成資料庫的菜單（外帶頁、3D 工坊橋接都讀這一份）
+  app.get('/catalog.json', asyncH(async (req, res) => {
+    const m = await getMenu();
+    const menu = m.items.map((d) => ({ id: d.id, name: d.name, price: d.price }));
+    res.set('Cache-Control', 'public, max-age=30').json(Object.assign({}, baseCatalog, { menu }));
+  }));
+
+  // 外帶取餐已併入「線上訂餐」頁的切換面板；舊網址 takeout.html 導過去（保留 ?recipe=1 之類的參數）
+  app.get('/takeout.html', (req, res) => {
+    const i = req.originalUrl.indexOf('?');
+    res.set('Cache-Control', 'no-store').redirect(302, '/reserve.html' + (i >= 0 ? req.originalUrl.slice(i) : '') + '#takeout');
+  });
 
   /**
-   * builder.html（3D 工坊）本身不改：伺服器在送出時，於 </body> 前多附 js/cart-store.js 與 js/takeout-bridge.js 兩行。
+   * builder.html（3D 工坊）的版面不改：伺服器在送出時，於 </body> 前多附 js/cart-store.js 與 js/takeout-bridge.js 兩行。
    * 橋接腳本只做一件事：把工坊上的「帶入訂位備註」鈕改成「帶入外帶訂單」，把配方加進外帶購物車（可帶多個）。
    */
   const BRIDGE_TAG = '<script defer src="js/cart-store.js"></script><script defer src="js/takeout-bridge.js"></script>';
-  function serveBuilder(req, res, file) {
-    fs.readFile(file, 'utf8', (err, html) => {
-      if (err) return send(res, 404, 'Not Found');
+  app.get('/builder.html', (req, res, next) => {
+    fs.readFile(path.join(PUBLIC_DIR, 'builder.html'), 'utf8', (err, html) => {
+      if (err) return next();
       if (!html.includes('takeout-bridge.js')) html = html.replace('</body>', BRIDGE_TAG + '</body>');
-      const buf = Buffer.from(html, 'utf8');
-      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Length': buf.length, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300' });
-      res.end(req.method === 'HEAD' ? undefined : buf);
+      res.set('Cache-Control', 'public, max-age=300').type('html').send(html);
     });
-  }
-
-  function serveStatic(req, res, pathname, url) {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method Not Allowed');
-    // 外帶取餐已併入「線上訂餐」頁的切換面板；舊網址 takeout.html 導過去（保留 ?recipe=1 之類的參數）
-    if (pathname === '/takeout.html') {
-      res.writeHead(302, { Location: '/reserve.html' + url.search + '#takeout', 'Cache-Control': 'no-store' });
-      return res.end();
-    }
-    let rel; try { rel = decodeURIComponent(pathname); } catch (e) { return send(res, 400, 'Bad Request'); }
-    if (rel.endsWith('/')) rel += 'index.html';
-    const file = path.normalize(path.join(PUBLIC_DIR, rel));
-    if (!file.startsWith(PUBLIC_DIR + path.sep)) return send(res, 403, 'Forbidden');
-    if (file === path.join(PUBLIC_DIR, 'builder.html')) return serveBuilder(req, res, file);
-    fs.stat(file, (err, st) => {
-      if (err || !st.isFile()) return send(res, 404, 'Not Found');
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': st.size, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300' });
-      if (req.method === 'HEAD') return res.end();
-      fs.createReadStream(file).pipe(res);
-    });
-  }
-
-  const server = http.createServer((req, res) => {
-    const url = new URL(req.url, 'http://x');
-    const pathname = url.pathname;
-    const run = pathname.startsWith('/api/') ? api(req, res, pathname, url) : Promise.resolve(serveStatic(req, res, pathname, url));
-    run.catch((e) => { console.error(e); if (!res.headersSent) send(res, 500, { ok: false, error: 'server_error' }); else res.end(); });
   });
-  server.listen(PORT, () => console.log('披薩工坊已啟動： http://localhost:' + PORT));
+
+  app.use(express.static(PUBLIC_DIR, { maxAge: '5m' }));
+  app.use((req, res) => res.status(404).type('text').send('Not Found'));
+
+  // ---- 錯誤處理 ----
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    if (err && err.type === 'entity.parse.failed') return res.status(400).json({ ok: false, error: 'bad_json' });
+    if (err && err.type === 'entity.too.large') return res.status(400).json({ ok: false, error: 'too_large' });
+    console.error(err);
+    if (req.path.startsWith('/api/')) return res.status(500).json({ ok: false, error: 'server_error' });
+    res.status(500).type('text').send('Server Error');
+  });
+
+  const server = app.listen(PORT, () => console.log('披薩工坊已啟動： http://localhost:' + PORT));
   const stop = () => { server.close(() => client.close().then(() => process.exit(0))); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
 }
