@@ -1,15 +1,20 @@
 # 披薩工坊網站（MongoDB 版）
 
-網站、內用訂位 API、外帶取餐 API 在同一個 Node.js 伺服器上。資料存進 MongoDB 的兩個**互相獨立**的集合：
-內用訂位 `pizza.reservations`、外帶取餐 `pizza.takeout_orders`。
+網站、菜單 API、內用訂位 API、外帶取餐 API 在同一個 Node.js（**Express**）伺服器上。資料存進 MongoDB 的三個集合：
+菜單 `pizza.menu_items`、內用訂位 `pizza.reservations`、外帶取餐 `pizza.takeout_orders`（訂位與外帶**互相獨立**）。
+菜單頁用 **Vue 3** 從 `/api/menu` 讀資料庫的菜單。
 瀏覽器不能直接連 MongoDB，所以中間要有這個伺服器；任何人用網址進來都能訂位或下外帶單。
 
 ## 資料夾
-- `server.js` 伺服器（提供網站、掛載兩組 API、啟動時建立索引）
+- `server.js` Express 伺服器（提供網站、掛載三組 API、啟動時建立索引與預設菜單）
+- `data/menu-seed.json` 預設菜單（七款）。`menu_items` 是空的時候，伺服器啟動會自動用它建立；之後以資料庫為準
 - `models/Reservation.js` 內用訂位：集合名稱、欄位白名單與驗證、索引
 - `models/TakeoutOrder.js` 外帶取餐：集合名稱、驗證、取餐碼產生、3D 配方快照與價格計算、索引
+- `models/MenuItem.js` 菜單：集合 `menu_items`、讀取上架中的菜單、預設菜單
+- `routes/menu.js` `GET /api/menu`
+- `routes/reservations.js` `/api/reservations` 路由（內用訂位）
 - `routes/takeout.js` `/api/takeout-orders` 路由（一張單可以有多個品項、各自數量）
-- `lib/util.js` 共用小工具（時區、日期、限流、送出 JSON）
+- `lib/util.js` 共用小工具（時區、日期、限流、非同步錯誤處理）
 - `public/` 網站檔案（所有檔名都是小寫，部署到 Linux 主機不會出問題），結構如下：
 
 ```
@@ -17,7 +22,7 @@ public/
 ├─ index.html / menu.html / reserve.html / builder.html    四個頁面（只有版面）
 │    reserve.html 是「線上訂餐」：標題旁切換「內用訂位／外帶取餐」兩個面板
 ├─ config.js       訂位 API 位置（window.PIZZA_CONFIG.endpoint）
-├─ catalog.json    外帶用的菜單／餅皮／配料名稱與價格（伺服器與外帶面板共用）
+├─ catalog.json    餅皮／配料的名稱與價格（伺服器送出時，會把裡面的 menu 換成資料庫 menu_items 的經典口味）
 ├─ css/            所有樣式
 │   ├─ styles.css        全站共用：色彩變數、導覽列、按鈕、頁尾、選項鈕
 │   ├─ form.css          訂餐頁兩個面板共用的表單樣式（欄位、加減鈕、摘要、憑證卡、列印）
@@ -35,11 +40,12 @@ public/
 │   ├─ cart-store.js     外帶購物車的存取（3D 橋接腳本與外帶面板共用，內用面板不碰）
 │   ├─ takeout-bridge.js 3D 工坊 → 外帶購物車的橋接（由伺服器附加到 builder.html，見下）
 │   ├─ home-motion.js    首頁開場：雙門滾動拉開（GSAP + ScrollTrigger）
-│   └─ menu.js           菜單頁篩選
+│   └─ menu.js           菜單頁（Vue 3：讀 /api/menu、分類篩選）
 └─ img/            圖片，包含開場用的烤箱門圖 oven-door-left.png / oven-door-right.png（可直接換成你自己的圖，檔名不變）
 ```
 
-改配料或價格：改 `builder.js` 最上面的 `CRUSTS`、`MEATS`、`VEG`，**同時**改 `catalog.json` 的同一筆（外帶訂單的價格由伺服器依 `catalog.json` 計算）。
+改配料或餅皮價格：改 `builder.js` 最上面的 `CRUSTS`、`MEATS`、`VEG`，**同時**改 `catalog.json` 的同一筆（外帶訂單的價格由伺服器依 `catalog.json` 計算）。
+改**經典口味**（七款披薩）的名稱、價格、說明或下架：直接改資料庫的 `menu_items`（見下面「菜單與 Vue」），菜單頁與外帶計價會一起更新，不用改程式。
 改經典配方：改 `builder.js` 的 `PRESETS`（面板上顯示哪四顆由 `QUICK` 決定）。
 改顏色：改 `styles.css` 最上面的色彩變數。
 
@@ -70,11 +76,21 @@ public/
 | 路由 | 說明 |
 |---|---|
 | `GET /api/health` | 回傳 `{ ok: true, status: "awake" }`，不查資料庫 |
+| `GET /api/menu` | 菜單：`{ ok, source: "db" \| "fallback", items: [...] }`。資料庫讀不到時回傳預設七款（`source` 是 `fallback`），菜單頁不會壞 |
+| `GET /catalog.json` | 餅皮與配料取自檔案，`menu`（經典口味）取自資料庫；外帶面板與 3D 工坊橋接都讀這一份 |
 | `POST /api/reservations` | 新增內用訂位（只收白名單欄位，`builderConfig`、`customPizzaNote` 等多餘欄位會被忽略、不寫入） |
 | `POST /api/reservations/lookup` | 用 `code` + `phone` 查詢，回傳訂位內容（不含手機號碼） |
 | `POST /api/reservations/cancel` | 用 `code` + `phone` 取消 |
 | `POST /api/takeout-orders` | 新增外帶訂單，回傳 `{ ok, code, order }`；取餐碼 `TK-XXXX` 由伺服器產生 |
 | `GET /api/takeout-orders?code=TK-XXXX&phone=09xxxxxxxx` | 取餐碼 **加** 電話都對才回傳該筆訂單。不開放只用電話或列出全部，避免個資外洩；要看全部請用 Compass／mongosh |
+
+### 菜單與 Vue（資料庫 → 網頁）
+- 菜單存在 `pizza.menu_items`。第一次啟動、集合是空的時候，伺服器會用 `data/menu-seed.json` 自動建立七款；之後伺服器**不會**再蓋掉你的修改。
+- 欄位：`id`（唯一代號，3D 工坊試配與外帶都用它）、`order`（排序）、`name`、`nameEn`、`price`、`cats`（分類陣列：`classic`、`meat`、`veg`）、`badge`（徽章文字，可留空字串）、`desc`（說明）、`available`（`false` 就下架）。
+- 在 Atlas 的 Browse Collections 或 Compass 直接改文件即可。伺服器把菜單快取 30 秒，所以最慢 30 秒後，菜單頁和外帶頁的名稱與價格就會跟著變；外帶訂單的計價也是讀同一份，不會出現「菜單 300、結帳 290」。
+- 想把菜單重設成預設：刪掉 `menu_items` 整個集合（或清空），重新啟動伺服器就會再建立一次。
+- `menu.html` 用 Vue 3（從 jsDelivr CDN 載入 `vue@3.4.21`），`js/menu.js` 裡的 Vue 應用程式呼叫 `GET /api/menu`，用 `v-for` 畫出卡片、用 `computed` 依分類篩選。API 失敗會顯示「重新載入」；Vue 本身載入失敗會改顯示說明文字，頁面下方的完整菜單圖片仍然可看。
+- 新增一款披薩：在 `menu_items` 加一筆，欄位同上。若想在 3D 工坊「試配」，還要在 `builder.js` 的 `PRESETS` 加同一個 `id` 的配方，不然那顆按鈕會打開沒有預設配方的工坊。
 
 ### 關於 Three.js
 `builder.html` 目前從 cdnjs 載入 Three.js r128（加了 `defer`）。若想改成放在自己的網站裡：下載 https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js 存成 `public/three.min.js`，再把 `builder.html` 裡那行的 `src` 改成 `three.min.js`。程式需要的是 r128，換成其他版本可能會壞。
@@ -166,8 +182,20 @@ Render、Railway、Fly.io 這類平台都支援 Node.js。以 Render 為例：
 
 ## 外帶取餐的注意事項
 - 資料庫連線與環境變數都沒有變（`MONGODB_URI`、`DB_NAME`）。部署新版後，`takeout_orders` 會在第一筆外帶單寫入時自動出現。
-- 這個專案用的是 MongoDB 官方驅動程式，沒有使用 Express 或 Mongoose，所以不用多安裝任何套件（Render 的 Build 不受影響）。`models/` 裡的檔案扮演 Mongoose Model 的角色：集合名稱、欄位驗證、索引。
-- `catalog.json` 的價格要和 `builder.js`、`menu.html` 一致；不一致時外帶單以 `catalog.json` 為準。
+- 伺服器現在用 **Express 4**，`package.json` 多了 `express` 這個套件。第一次更新到新版後，本機要再執行一次 `npm install`；Render 的 Build Command 本來就是 `npm install`，重新部署時會自動裝好。
+- 資料庫仍是 MongoDB 官方驅動程式，沒有使用 Mongoose。`models/` 裡的檔案扮演 Mongoose Model 的角色：集合名稱、欄位驗證、索引。
+- 速率限制依使用者 IP 計算（`app.set('trust proxy', 1)`，Render 前面有一層代理）。舊版在 Render 上看到的是代理的 IP，等於所有人共用同一個額度。
+- 餅皮與配料的價格要和 `builder.js` 一致，不一致時外帶單以 `catalog.json` 為準；經典口味的價格以資料庫 `menu_items` 為準。
+
+## 門市位置地圖（Leaflet）
+首頁頁尾有「門市位置」地圖，用 Leaflet 1.9.4（cdnjs）加 OpenStreetMap 圖磚，標記是 CSS 畫的圖釘，不需要額外圖片。
+
+- **座標在 `public/config.js` 的 `window.STORE`**（`lat`、`lng`、`zoom`）。目前是示意座標（台北市信義區），請改成真實店址。查法：在 Google 地圖對店址按右鍵，第一行數字就是「緯度, 經度」。
+- 頁尾的文字地址（`index.html`）是另外寫的，改店址時兩邊都要改。
+- 「開啟導航」會開 Google 地圖，帶入同一組座標。
+- 地圖捲到頁尾附近才載入；載入失敗時會顯示「在 OpenStreetMap 開啟」的連結，不會影響網站其他部分。
+- 網頁捲動時滾輪不會被地圖攔走，點一下地圖後才能用滾輪縮放；手機上單指拖曳留給頁面捲動，可用 ＋／－ 縮放。
+- 檔案：`public/js/map.js`、`public/css/map.css`。地圖圖磚用 OpenStreetMap 公用伺服器，適合課程作業與小流量；正式營運請改用自己的圖磚服務。
 
 ## 更新到 GitHub 時要刪掉的舊檔
 網頁上傳只會新增與覆蓋，不會刪檔。如果你的 repo 之前傳過舊版，下面這些要手動刪掉，不然同一個檔案會同時放在兩個地方：
@@ -177,5 +205,7 @@ Render、Railway、Fly.io 這類平台都支援 Node.js。以 Render 為例：
 - 任何不在上面「資料夾」清單裡的舊檔。
 
 `public/` 根目錄最後應該只剩：4 個 HTML、`config.js`、`catalog.json`，以及 `css/`、`js/`、`img/` 三個資料夾。
+
+專案最外層這次新增了 `data/`（預設菜單）、`models/MenuItem.js`、`routes/menu.js`、`routes/reservations.js`，上傳時要一起傳。
 
 `builder.html` 這次改了三行：`href="css/styles.css"`、`href="css/builder.css"`、`src="js/builder.js"`；`builder.css` 與 `builder.js` 只搬位置，內容沒有動。

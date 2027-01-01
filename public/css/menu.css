@@ -26,3 +26,8 @@
 .dish .actions{margin-top:auto;padding-top:10px}
 .dish .btn{min-height:40px;padding:6px 16px;font-size:14px}
 @media (prefers-reduced-motion:reduce){.ftab{transition:none}}
+
+/* ---------- 菜單載入失敗／沒有 JavaScript 時的說明 ---------- */
+.mfail{margin:0 0 20px;padding:16px 20px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--cream)}
+.mfail p{margin:0 0 12px;color:var(--cream)}
+.mfail > :last-child{margin-bottom:0}

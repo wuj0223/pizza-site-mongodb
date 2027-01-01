@@ -1,0 +1,26 @@
+/* 首頁「門市位置」地圖（Leaflet）。Leaflet 本身的樣式由 CDN 載入，這裡只放版面與配色。 */
+.storemap{margin-top:40px}
+.storemap-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.storemap-bar h3{margin:0;font-size:15px;color:var(--ember);letter-spacing:.12em}
+.storemap-bar .btn{min-height:40px;padding:8px 18px;font-size:14px}
+.storemap-canvas{position:relative;height:clamp(260px,38vw,380px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#140806;isolation:isolate}
+.storemap-fallback{margin:0;padding:24px;color:var(--dim)}
+.storemap-fallback a{color:var(--ember)}
+
+/* 地圖磚改成深色，和炭火配色一致 */
+.storemap-canvas .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.55) sepia(.25)}
+.storemap-canvas .leaflet-container{background:#140806;font-family:inherit}
+.storemap-canvas .leaflet-control-attribution{background:rgba(8,3,2,.75);color:var(--dim)}
+.storemap-canvas .leaflet-control-attribution a{color:var(--ember)}
+.storemap-canvas .leaflet-bar a{background:#1b0806;color:var(--cream);border-color:var(--line)}
+.storemap-canvas .leaflet-bar a:hover{background:#2a0d08}
+.storemap-canvas .leaflet-popup-content-wrapper,.storemap-canvas .leaflet-popup-tip{background:#1b0806;color:var(--cream);border:1px solid var(--line)}
+.storemap-canvas .leaflet-popup-content{margin:12px 16px;font-size:14px}
+
+/* 標記：用 CSS 畫的圖釘，不依賴 Leaflet 的圖片檔 */
+.pin{position:relative;width:34px;height:34px}
+.pin i{position:absolute;inset:0;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--ember);border:3px solid #240a04;box-shadow:0 4px 14px rgba(0,0,0,.6)}
+.pin i::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#240a04}
+.pin b{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid var(--ember);opacity:0;animation:pinpulse 2.4s ease-out infinite}
+@keyframes pinpulse{0%{transform:scale(.5);opacity:.7}100%{transform:scale(1.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pin b{animation:none}}

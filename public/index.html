@@ -6,6 +6,8 @@
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/home-motion.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/map.css">
 <link rel="preload" as="image" href="img/oven-door-left.png">
 <link rel="preload" as="image" href="img/oven-door-right.png">
 <script>
@@ -86,11 +88,21 @@ setTimeout(function(){if(!window.__ovenReady)r.classList.remove('oven-on')},6000
     <div><h3>聯絡電話</h3><p>(02) 2345-6789</p></div>
     <div><h3>社群連結</h3><p>Instagram / Facebook<br>@Pizzeria_BrandName</p></div>
   </div>
+  <div class="storemap" id="storemap">
+    <div class="storemap-bar">
+      <h3>門市位置</h3>
+      <a class="btn ghost" id="mapnav" href="#" target="_blank" rel="noopener">開啟導航 ➔</a>
+    </div>
+    <div id="storeMap" class="storemap-canvas" role="region" aria-label="門市位置地圖"><p class="storemap-fallback">地圖載入中…</p></div>
+  </div>
   <p class="copy">披薩工坊 Pizzeria ｜ 現點現擀、現烤出爐</p>
 </div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script defer src="config.js"></script>
+<script defer src="js/map.js"></script>
 <script defer src="js/home-motion.js"></script>
 
 </body></html>

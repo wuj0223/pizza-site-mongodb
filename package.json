@@ -2,9 +2,12 @@
   "name": "pizza-site",
   "version": "1.0.0",
   "private": true,
-  "description": "披薩工坊網站與訂位 API（MongoDB）",
+  "description": "披薩工坊網站、菜單與訂位 API（Express + MongoDB）",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" },
-  "dependencies": { "mongodb": "^6.10.0" }
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongodb": "^6.10.0"
+  }
 }

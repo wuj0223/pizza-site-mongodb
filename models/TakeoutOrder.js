@@ -22,8 +22,19 @@ const COLLECTION = 'takeout_orders';
 const CATALOG = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'catalog.json'), 'utf8'));
 
 const CUSTOM = { id: 'custom', name: '客製化披薩（3D 工坊）' };
-const MENU_BY_ID = new Map(CATALOG.menu.map((m) => [m.id, m]));
-const MENU_BY_NAME = new Map(CATALOG.menu.map((m) => [m.name, m]));
+// 經典口味：預設用 catalog.json，伺服器啟動後會用資料庫的 menu_items 換掉（見 setMenu）
+let MENU_LIST = CATALOG.menu.map((m) => ({ id: m.id, name: m.name, price: m.price }));
+let MENU_BY_ID = new Map(MENU_LIST.map((m) => [m.id, m]));
+let MENU_BY_NAME = new Map(MENU_LIST.map((m) => [m.name, m]));
+/** 用資料庫裡的菜單（menu_items）更新經典口味的名稱與價格；訂單的計價因此永遠和菜單頁一致 */
+function setMenu(items) {
+  const list = (Array.isArray(items) ? items : [])
+    .filter((m) => m && typeof m.id === 'string' && typeof m.name === 'string' && Number.isFinite(m.price) && m.price >= 0)
+    .map((m) => ({ id: m.id, name: m.name, price: m.price }));
+  MENU_LIST = list;
+  MENU_BY_ID = new Map(list.map((m) => [m.id, m]));
+  MENU_BY_NAME = new Map(list.map((m) => [m.name, m]));
+}
 const CRUST_BY_ID = new Map(CATALOG.crusts.map((c) => [c.id, c]));
 const TOPPING_BY_ID = new Map(CATALOG.toppings.map((t) => [t.id, t]));
 
@@ -138,7 +149,7 @@ function buildItems(d, orderNote) {
   }
 
   const lines = [];
-  for (const m of CATALOG.menu) {
+  for (const m of MENU_LIST) {
     if (classic.has(m.id)) lines.push({ pizzaId: m.id, pizzaItem: m.name, qty: classic.get(m.id), unitPrice: m.price, builderConfig: null, note: '' });
   }
   customs.forEach((c, i) => lines.push({
@@ -223,5 +234,5 @@ function publicView(o) {
 
 module.exports = {
   COLLECTION, CATALOG, CUSTOM, PICKUP_TIMES, MAX_DAYS, LEAD_MINUTES, NOTE_MAX, LINE_NOTE_MAX, MAX_LINE_QTY, MAX_TOTAL_QTY, MAX_CUSTOM_LINES,
-  collection, ensureIndexes, newCode, normCode, buildConfig, validate, publicView,
+  collection, ensureIndexes, newCode, normCode, buildConfig, validate, publicView, setMenu,
 };
